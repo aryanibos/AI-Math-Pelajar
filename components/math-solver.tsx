@@ -559,6 +559,10 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     setUploadError(null)
     clearError()
     setPartialCancelNotice(false)
+    setCancelledBeforeContent(false)
+    setStreamAborted(false)
+    discardAssistantUntilIdleRef.current = false
+    chatStopIssuedRef.current = false
     setMessages([])
   }, [setMessages, clearError, abortStream, releaseInFlightWork])
 
