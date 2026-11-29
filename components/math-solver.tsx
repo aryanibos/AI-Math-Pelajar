@@ -601,9 +601,9 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
       setMessages([])
       return
     }
-    // Drop orphan empty assistant shells after errors or successful but empty completions.
+    // Empty completion/error with no assistant text — back on input; clear history so retries do not stack duplicate user rows.
     if (status === "error" || status === "ready") {
-      setMessages((prev) => prev.filter((m) => m.role !== "assistant"))
+      setMessages([])
     }
   }, [status, streamAborted, hasAssistantContent, hasAssistantMessage, isLoading, messages, setMessages])
 
