@@ -76,8 +76,6 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
   const fileReaderRef = useRef<FileReader | null>(null)
   const mountedRef = useRef(true)
   const submittingRef = useRef(false)
-  /** Set after capture/upload passes full image validation — skip re-decode on submit. */
-  const imagePreviewValidatedRef = useRef(false)
   /** Avoid duplicate `useChat.stop()` when Kembali already ran `abortStream()`. */
   const chatStopIssuedRef = useRef(false)
   /** Strip orphan assistant roles until the prior stream settles after `stop()`. */
@@ -227,7 +225,6 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
   const clearImageAttachment = useCallback(() => {
     fileReaderRef.current?.abort()
     fileReaderRef.current = null
-    imagePreviewValidatedRef.current = false
     setImagePreview(null)
     setIsProcessingImageUpload(false)
     if (fileInputRef.current) fileInputRef.current.value = ""
@@ -291,7 +288,6 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
 
     setIsProcessingImageUpload(true)
     setImagePreview(null)
-    imagePreviewValidatedRef.current = false
     setInputMode("upload")
 
     // Allow larger raw files — compressCanvasToJpegDataUrl shrinks like camera capture.
@@ -367,7 +363,6 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
           setInputMode(null)
           return
         }
-        imagePreviewValidatedRef.current = true
         setImagePreview(compressed)
         if (fileInputRef.current) fileInputRef.current.value = ""
         finishProcessing()
@@ -428,7 +423,6 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
       return
     }
 
-    imagePreviewValidatedRef.current = true
     setImagePreview(imageData)
     setInputMode("camera")
     setShowCamera(false)
