@@ -601,8 +601,8 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
       setMessages([])
       return
     }
-    // Drop orphan assistant messages after stream errors (empty completions stay visible).
-    if (status === "error") {
+    // Drop orphan empty assistant shells after errors or successful but empty completions.
+    if (status === "error" || status === "ready") {
       setMessages((prev) => prev.filter((m) => m.role !== "assistant"))
     }
   }, [status, streamAborted, hasAssistantContent, hasAssistantMessage, isLoading, messages, setMessages])
