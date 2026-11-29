@@ -13,12 +13,11 @@ import {
   ALLOWED_IMAGE_MIME_REGEX,
   DATA_URL_IMAGE_RE,
   estimateDataUrlBytes,
-  hasValidBase64Sample,
+  isValidImageDataUrl,
   MAX_IMAGE_BYTES,
   MAX_MESSAGES,
   MAX_TEXT_CHARS,
   normalizeImageMime,
-  sniffImageMimeFromDataUrl,
 } from "./solve-limits"
 
 export { isValidImageDataUrl } from "./solve-limits"
@@ -29,9 +28,7 @@ const dataUrlImageSchema = z
   .refine((url) => estimateDataUrlBytes(url) <= MAX_IMAGE_BYTES, {
     message: `Image must be at most ${MAX_IMAGE_BYTES / (1024 * 1024)}MB`,
   })
-  // Full base64 decode lives in client submit (`isValidImageDataUrl`). Server
-  // `superRefine` already checks regex, size, base64 samples, and MIME sniff
-  // before this pipe — skip redundant multi-MB decode after rate limit.
+  // Full decode in `refineUserTextSemantics` via `isValidImageDataUrl` after rate limit.
 
 function normalizeLineEndings(text: string): string {
   return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n")
@@ -154,8 +151,7 @@ function refineUserTextSemantics(
       })
       return
     }
-    const base64 = filePart.url.slice(filePart.url.indexOf(",") + 1)
-    if (!hasValidBase64Sample(base64)) {
+    if (!isValidImageDataUrl(filePart.url)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Invalid image data URL",
@@ -163,8 +159,11 @@ function refineUserTextSemantics(
       })
       return
     }
-    const sniffed = sniffImageMimeFromDataUrl(filePart.url)
-    if (!sniffed || normalizeImageMime(sniffed) !== normalizeImageMime(filePart.mediaType)) {
+    const declaredInUrl = filePart.url.match(/^data:(image\/[^;]+)/i)?.[1]
+    if (
+      !declaredInUrl ||
+      normalizeImageMime(declaredInUrl) !== normalizeImageMime(filePart.mediaType)
+    ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Invalid image data URL",

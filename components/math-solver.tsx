@@ -518,7 +518,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
         return
       }
 
-      if (!imagePreviewValidatedRef.current && !isValidImageDataUrl(imagePreview)) {
+      if (!isValidImageDataUrl(imagePreview)) {
         setUploadError("Format gambar tidak valid.")
         submittingRef.current = false
         return
