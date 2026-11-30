@@ -604,8 +604,10 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     // Empty completion/error with no assistant text — back on input; clear history so retries do not stack duplicate user rows.
     if (status === "error" || status === "ready") {
       setMessages([])
+      // Ready with no assistant output (server quota refund) — drop stale transport errors.
+      if (status === "ready") clearError()
     }
-  }, [status, streamAborted, hasAssistantContent, hasAssistantMessage, isLoading, messages, setMessages])
+  }, [status, streamAborted, hasAssistantContent, hasAssistantMessage, isLoading, messages, setMessages, clearError])
 
   useEffect(() => {
     const shouldDiscard =
