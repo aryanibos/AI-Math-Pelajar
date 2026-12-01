@@ -578,13 +578,17 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
 
   // Show solution view once the assistant message exists (incl. loading spinner before first token).
   // Hide immediately on abort before content to avoid flicker back to input.
+  // Transport errors before any assistant text keep the input view so the alert is visible (empty assistant shell).
+  const transportErrorBlocksSolutionView =
+    !!error && !hasAssistantContent && !partialCancelNotice
   const hasSolution =
-    (hasAssistantContent && !cancelBeforeContentActive) ||
-    (isLoadingForUi && hasAssistantMessage && !cancelBeforeContentActive) ||
-    (status === "ready" &&
-      hasAssistantContent &&
-      !streamAborted &&
-      !cancelBeforeContentActive)
+    !transportErrorBlocksSolutionView &&
+    ((hasAssistantContent && !cancelBeforeContentActive) ||
+      (isLoadingForUi && hasAssistantMessage && !cancelBeforeContentActive) ||
+      (status === "ready" &&
+        hasAssistantContent &&
+        !streamAborted &&
+        !cancelBeforeContentActive))
 
   useEffect(() => {
     if (status !== "ready" && status !== "error") return
