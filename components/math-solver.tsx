@@ -595,7 +595,13 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
           (p) => p.type === "text" && typeof p.text === "string" && p.text.trim().length > 0,
         ),
     )
-    if (!hasEmptyAssistant) return
+    if (!hasEmptyAssistant) {
+      // Stream ended ready with no assistant row at all — drop stale transport errors on input.
+      if (status === "ready" && !hasAssistantMessage && !streamAborted) {
+        clearError()
+      }
+      return
+    }
     // Early abort: clear user + empty assistant so retry starts fresh.
     if (streamAborted) {
       setMessages([])
