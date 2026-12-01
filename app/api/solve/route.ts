@@ -1,3 +1,4 @@
+import { openai } from "@ai-sdk/openai"
 import { streamText, convertToModelMessages, UIMessage } from "ai"
 import {
   extractEducationLevel,
@@ -318,7 +319,7 @@ export async function POST(req: Request) {
     }
 
     const result = streamText({
-      model: "openai/gpt-4o",
+      model: openai("gpt-4o"),
       system: systemPrompt + levelSystem,
       messages: await convertToModelMessages(sanitizedMessages as UIMessage[]),
       abortSignal: req.signal,
