@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useCallback, useEffect, useMemo } from "react"
+import { useState, useRef, useCallback, useEffect, useLayoutEffect, useMemo } from "react"
 import { flushSync } from "react-dom"
 import { useChat } from "@ai-sdk/react"
 import { DefaultChatTransport } from "ai"
@@ -169,6 +169,11 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     transport,
   })
 
+  const messagesRef = useRef(messages)
+  useLayoutEffect(() => {
+    messagesRef.current = messages
+  }, [messages])
+
   useEffect(() => {
     chatStatusRef.current = status
   }, [status])
@@ -208,7 +213,17 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
   const abortStream = useCallback(() => {
     if (status !== "streaming" && status !== "submitted") return
     setStreamAborted(true)
-    if (hasAssistantContent) {
+    const hasContentNow = messagesRef.current.some(
+      (m) =>
+        m.role === "assistant" &&
+        m.parts.some(
+          (p) =>
+            p.type === "text" &&
+            typeof p.text === "string" &&
+            p.text.trim().length > 0,
+        ),
+    )
+    if (hasContentNow) {
       setCancelledBeforeContent(false)
       setPartialCancelNotice(true)
       clearError()
@@ -221,7 +236,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     discardAssistantUntilIdleRef.current = true
     chatStopIssuedRef.current = true
     stop()
-  }, [status, stop, clearError, hasAssistantContent])
+  }, [status, stop, clearError])
 
   const clearImageAttachment = useCallback(() => {
     fileReaderRef.current?.abort()
@@ -677,17 +692,11 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
 
       <div className="mx-auto max-w-4xl px-4 py-6">
         {((!hasSolution && uploadError) ||
-          (error &&
-            !hasAssistantContent &&
-            status !== "streaming" &&
-            !(isLoading && !hasAssistantMessage))) && (
+          (error && !hasAssistantContent && status !== "streaming")) && (
           <Alert variant="destructive" className="mb-4">
             <AlertDescription>
               {uploadError ??
-                (error &&
-                !hasAssistantContent &&
-                status !== "streaming" &&
-                !(isLoading && !hasAssistantMessage)
+                (error && !hasAssistantContent && status !== "streaming"
                   ? formatChatError(error.message)
                   : null)}
             </AlertDescription>
