@@ -944,7 +944,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
                 isLoading={isLoadingForUi}
                 level={level}
                 streamErrorMessage={
-                  (partialCancelNotice || streamAborted) && hasAssistantContent
+                  partialCancelNotice && hasAssistantContent
                     ? "Permintaan dibatalkan."
                     : error && hasAssistantContent
                       ? formatChatError(error.message)
