@@ -211,7 +211,8 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     if (hasAssistantContent) {
       setCancelledBeforeContent(false)
       setPartialCancelNotice(true)
-      // Keep stream error for inline partial-output banner in SolutionDisplay.
+      clearError()
+      // Partial-cancel copy comes from partialCancelNotice in SolutionDisplay.
     } else {
       setCancelledBeforeContent(true)
       clearError()
@@ -682,12 +683,13 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
             !(isLoading && !hasAssistantMessage))) && (
           <Alert variant="destructive" className="mb-4">
             <AlertDescription>
-              {(error &&
-              !hasAssistantContent &&
-              status !== "streaming" &&
-              !(isLoading && !hasAssistantMessage)
-                ? formatChatError(error.message)
-                : null) ?? uploadError}
+              {uploadError ??
+                (error &&
+                !hasAssistantContent &&
+                status !== "streaming" &&
+                !(isLoading && !hasAssistantMessage)
+                  ? formatChatError(error.message)
+                  : null)}
             </AlertDescription>
           </Alert>
         )}
