@@ -629,9 +629,17 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     }
     // Empty completion/error with no assistant text — back on input; clear history so retries do not stack duplicate user rows.
     if (status === "error" || status === "ready") {
+      const emptyReadyCompletion = status === "ready" && hasEmptyAssistant
       setMessages([])
       // Ready with no assistant output (server quota refund) — drop stale transport errors.
-      if (status === "ready") clearError()
+      if (status === "ready") {
+        clearError()
+        if (emptyReadyCompletion) {
+          const message =
+            "AI tidak mengembalikan jawaban. Silakan coba lagi dengan soal yang lebih jelas."
+          queueMicrotask(() => setUploadError(message))
+        }
+      }
     }
   }, [status, streamAborted, hasAssistantContent, hasAssistantMessage, isLoading, messages, setMessages, clearError])
 
