@@ -25,6 +25,7 @@ import { SolutionDisplay } from "@/components/solution-display"
 import { Footer } from "@/components/footer"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
+  assistantTextIsSubstantive,
   buildContextPrefix,
   containsForbiddenSoalMarkers,
   IMAGE_SOLVE_PROMPT,
@@ -201,7 +202,10 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     (m) =>
       m.role === "assistant" &&
       m.parts.some(
-        (p) => p.type === "text" && typeof p.text === "string" && p.text.trim().length > 0,
+        (p) =>
+          p.type === "text" &&
+          typeof p.text === "string" &&
+          assistantTextIsSubstantive(p.text),
       ),
   )
 
@@ -220,7 +224,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
           (p) =>
             p.type === "text" &&
             typeof p.text === "string" &&
-            p.text.trim().length > 0,
+            assistantTextIsSubstantive(p.text),
         ),
     )
     if (hasContentNow) {
@@ -612,7 +616,10 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
       (m) =>
         m.role === "assistant" &&
         !m.parts.some(
-          (p) => p.type === "text" && typeof p.text === "string" && p.text.trim().length > 0,
+          (p) =>
+            p.type === "text" &&
+            typeof p.text === "string" &&
+            assistantTextIsSubstantive(p.text),
         ),
     )
     if (!hasEmptyAssistant) {

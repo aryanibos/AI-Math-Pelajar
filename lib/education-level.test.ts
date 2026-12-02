@@ -1,0 +1,18 @@
+import { describe, it } from "node:test"
+import assert from "node:assert/strict"
+import { assistantTextIsSubstantive } from "./education-level.ts"
+
+describe("assistantTextIsSubstantive", () => {
+  it("rejects empty, whitespace-only, and invisible-only output", () => {
+    assert.equal(assistantTextIsSubstantive(""), false)
+    assert.equal(assistantTextIsSubstantive("   \n\t"), false)
+    assert.equal(assistantTextIsSubstantive("\u200B\u200B"), false)
+    assert.equal(assistantTextIsSubstantive("\u3164"), false)
+    assert.equal(assistantTextIsSubstantive(" \u200B \u3164 "), false)
+  })
+
+  it("accepts visible text even with leading invisible chars", () => {
+    assert.equal(assistantTextIsSubstantive("\u200Bx = 1"), true)
+    assert.equal(assistantTextIsSubstantive("Jawaban: 42"), true)
+  })
+})

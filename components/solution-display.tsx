@@ -7,7 +7,10 @@ import { motion } from "framer-motion"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Loader2, CheckCircle, FileText, Sparkles, AlertTriangle } from "lucide-react"
 import type { EducationLevel } from "@/app/page"
-import { extractUserDisplayText } from "@/lib/education-level"
+import {
+  assistantTextIsSubstantive,
+  extractUserDisplayText,
+} from "@/lib/education-level"
 import ReactMarkdown from "react-markdown"
 import remarkMath from "remark-math"
 import rehypeKatex from "rehype-katex"
@@ -238,19 +241,17 @@ export function SolutionDisplay({
     return escapeLiteralDollars(processed)
   }
 
-  const getAssistantText = () => {
-    if (!assistantMessage?.parts) return ""
-    const rawText = assistantMessage.parts
-      .filter((p): p is { type: "text"; text: string } => p.type === "text")
-      .map(p => p.text)
-      .join("\n")
-    const processed = preprocessLatex(rawText)
-    return closeUnclosedMathDelimiters(processed)
-  }
+  const rawAssistantText = assistantMessage?.parts
+    ? assistantMessage.parts
+        .filter((p): p is { type: "text"; text: string } => p.type === "text")
+        .map((p) => p.text)
+        .join("\n")
+    : ""
 
-  const solutionText = getAssistantText()
+  const solutionText = closeUnclosedMathDelimiters(preprocessLatex(rawAssistantText))
+
   const hasEmptySolution =
-    !isLoading && !solutionText.trim() && !!assistantMessage
+    !isLoading && !!assistantMessage && !assistantTextIsSubstantive(rawAssistantText)
   const assistantMetadata = assistantMessage?.metadata as
     | { truncated?: boolean; incomplete?: boolean; finishReason?: string }
     | undefined

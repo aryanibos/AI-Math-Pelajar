@@ -23,6 +23,11 @@ export function stripInvisibleChars(text: string): string {
   return text.replace(INVISIBLE_CHAR_RE, "")
 }
 
+/** True when assistant/model text has visible content after stripping zero-width fillers. */
+export function assistantTextIsSubstantive(text: string): boolean {
+  return stripInvisibleChars(text).trim().length > 0
+}
+
 export function extractEducationLevel(text: string): EducationLevel | null {
   const match = text.match(LEVEL_PREFIX_RE)
   if (!match) return null

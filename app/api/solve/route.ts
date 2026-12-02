@@ -1,6 +1,7 @@
 import { openai } from "@ai-sdk/openai"
 import { streamText, convertToModelMessages, UIMessage } from "ai"
 import {
+  assistantTextIsSubstantive,
   extractEducationLevel,
   LEVEL_DESCRIPTIONS,
   rebuildSanitizedUserText,
@@ -345,19 +346,20 @@ export async function POST(req: Request) {
               (p): p is { type: "text"; text: string } => p.type === "text",
             )
             .map((p) => p.text)
-            .join("\n")
-            .trim() ?? ""
+            .join("\n") ?? ""
+
+        const substantive = assistantTextIsSubstantive(assistantText)
 
         if (isAborted) {
           // Empty cancel before tokens — refund; cancel after substantive output still consumes quota.
-          if (assistantText.length === 0) {
+          if (!substantive) {
             refundQuotaOnce()
           }
           return
         }
 
         // Charge whenever the user received substantive assistant text — regardless of finishReason.
-        if (assistantText.length === 0) {
+        if (!substantive) {
           refundQuotaOnce()
         }
       },
