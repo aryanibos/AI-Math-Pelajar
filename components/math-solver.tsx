@@ -688,7 +688,17 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
             </span>
           </div>
 
-          {hasSolution && (
+          {isLoadingForUi && !hasSolution ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={abortStream}
+              className="gap-2 bg-transparent"
+            >
+              <X className="h-4 w-4" />
+              Batalkan
+            </Button>
+          ) : hasSolution ? (
             <Button
               variant="outline"
               size="sm"
@@ -698,7 +708,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
               <RefreshCw className="h-4 w-4" />
               Soal Baru
             </Button>
-          )}
+          ) : null}
         </div>
       </header>
 
