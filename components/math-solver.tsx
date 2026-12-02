@@ -688,7 +688,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
             </span>
           </div>
 
-          {isLoadingForUi && !hasSolution ? (
+          {isLoadingForUi ? (
             <Button
               variant="outline"
               size="sm"
