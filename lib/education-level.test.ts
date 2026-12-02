@@ -8,6 +8,7 @@ describe("assistantTextIsSubstantive", () => {
     assert.equal(assistantTextIsSubstantive("   \n\t"), false)
     assert.equal(assistantTextIsSubstantive("\u200B\u200B"), false)
     assert.equal(assistantTextIsSubstantive("\u3164"), false)
+    assert.equal(assistantTextIsSubstantive("\u2063"), false)
     assert.equal(assistantTextIsSubstantive(" \u200B \u3164 "), false)
   })
 

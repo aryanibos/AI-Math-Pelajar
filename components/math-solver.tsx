@@ -721,11 +721,11 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
 
       <div className="mx-auto max-w-4xl px-4 py-6">
         {((!hasSolution && uploadError) ||
-          (error && !hasAssistantContent && status !== "streaming")) && (
+          (!hasSolution && error && !hasAssistantContent)) && (
           <Alert variant="destructive" className="mb-4">
             <AlertDescription>
               {uploadError ??
-                (error && !hasAssistantContent && status !== "streaming"
+                (error && !hasAssistantContent
                   ? formatChatError(error.message)
                   : null)}
             </AlertDescription>
