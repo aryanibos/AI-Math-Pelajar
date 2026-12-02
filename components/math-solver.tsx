@@ -594,6 +594,9 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
         !streamAborted &&
         !cancelBeforeContentActive))
 
+  /** Keep Batalkan until chat status settles after cancel (avoids empty header slot). */
+  const showHeaderBatalkan = isLoadingForUi || (isLoading && !hasSolution)
+
   useEffect(() => {
     if (status !== "ready" && status !== "error") return
     if (!discardAssistantUntilIdleRef.current && !streamAborted) return
@@ -695,7 +698,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
             </span>
           </div>
 
-          {isLoadingForUi ? (
+          {showHeaderBatalkan ? (
             <Button
               variant="outline"
               size="sm"
