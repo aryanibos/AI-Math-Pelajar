@@ -16,8 +16,9 @@ export const KETERANGAN_PREFIX = "\n\nKeterangan tambahan: "
 
 const LEVEL_PREFIX_RE = /^\[Tingkat: (SD|SMP|SMA\/SMK|S1)\]/
 const EMBEDDED_LEVEL_TAG_RE = /\[Tingkat: (?:SD|SMP|SMA\/SMK|S1)\]/g
-/** Zero-width, BOM, soft-hyphen, invisible math (U+2060–U+2064), Hangul filler — bypass `.trim()` empty checks. */
-const INVISIBLE_CHAR_RE = /[\u200B-\u200D\uFEFF\u00AD\u2060-\u2064\u180E\u3164]/g
+/** Zero-width, BOM, soft-hyphen, invisible math (U+2060–U+2064), bidi controls, Hangul filler — bypass `.trim()` empty checks. */
+const INVISIBLE_CHAR_RE =
+  /[\u200B-\u200D\uFEFF\u00AD\u2060-\u2069\u202A-\u202E\u180E\u3164]/g
 
 export function stripInvisibleChars(text: string): string {
   return text.replace(INVISIBLE_CHAR_RE, "")
