@@ -21,9 +21,14 @@ const INVISIBLE_CHAR_RE =
   /[\u200B-\u200F\u034F\u061C\uFEFF\u00AD\u2060-\u2069\u206A-\u206F\u202A-\u202E\u180B-\u180E\uFE00-\uFE0F\u115F\u1160\u3164\uFFA0\u2800\uFFF0-\uFFFB\u17B4\u17B5\u{1BCA0}-\u{1BCA3}]/gu
 /** Unicode tag characters (supplementary) — hidden “tagged” payload after visible prefix. */
 const UNICODE_TAG_CHAR_RE = /[\u{E0000}-\u{E007F}]/gu
+/** Variation selectors supplement (U+E0100–U+E01EF) — bypass `.trim()` empty checks like FE00–FE0F. */
+const VARIATION_SELECTOR_SUPPLEMENT_RE = /[\u{E0100}-\u{E01EF}]/gu
 
 export function stripInvisibleChars(text: string): string {
-  return text.replace(INVISIBLE_CHAR_RE, "").replace(UNICODE_TAG_CHAR_RE, "")
+  return text
+    .replace(INVISIBLE_CHAR_RE, "")
+    .replace(UNICODE_TAG_CHAR_RE, "")
+    .replace(VARIATION_SELECTOR_SUPPLEMENT_RE, "")
 }
 
 /** True when assistant/model text has visible content after stripping zero-width fillers. */
