@@ -19,9 +19,11 @@ const EMBEDDED_LEVEL_TAG_RE = /\[Tingkat: (?:SD|SMP|SMA\/SMK|S1)\]/g
 /** Zero-width, BOM, soft-hyphen, LRM/RLM/ALM, CGJ, interlinear anchors, Khmer inherent vowels, invisible math/bidi (incl. U+206A–206F), Hangul/Braille fillers — bypass `.trim()` empty checks. */
 const INVISIBLE_CHAR_RE =
   /[\u200B-\u200F\u034F\u061C\uFEFF\u00AD\u2060-\u2069\u206A-\u206F\u202A-\u202E\u180E\u115F\u1160\u3164\uFFA0\u2800\uFFF9-\uFFFB\u17B4\u17B5]/g
+/** Unicode tag characters (supplementary) — hidden “tagged” payload after visible prefix. */
+const UNICODE_TAG_CHAR_RE = /[\u{E0000}-\u{E007F}]/gu
 
 export function stripInvisibleChars(text: string): string {
-  return text.replace(INVISIBLE_CHAR_RE, "")
+  return text.replace(INVISIBLE_CHAR_RE, "").replace(UNICODE_TAG_CHAR_RE, "")
 }
 
 /** True when assistant/model text has visible content after stripping zero-width fillers. */
