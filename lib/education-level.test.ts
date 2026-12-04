@@ -30,6 +30,13 @@ describe("assistantTextIsSubstantive", () => {
       false,
     )
     assert.equal(assistantTextIsSubstantive(String.fromCodePoint(0xe0002)), false)
+    assert.equal(assistantTextIsSubstantive("\u180b\u180d"), false)
+    assert.equal(assistantTextIsSubstantive("\ufe00\ufe0f"), false)
+    assert.equal(assistantTextIsSubstantive("\ufff0\ufff8"), false)
+    assert.equal(
+      assistantTextIsSubstantive(String.fromCodePoint(0x1bca0, 0x1bca1)),
+      false,
+    )
     assert.equal(assistantTextIsSubstantive(" \u200B \u3164 "), false)
   })
 
