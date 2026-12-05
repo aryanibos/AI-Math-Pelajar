@@ -68,6 +68,11 @@ describe("assistantTextIsSubstantive", () => {
       false,
     )
     assert.equal(assistantTextIsSubstantive(" \u200B \u3164 "), false)
+    assert.equal(assistantTextIsSubstantive("\u0300\u0301\u0302"), false)
+    assert.equal(
+      assistantTextIsSubstantive(String.fromCodePoint(0x1a60, 0x1a61)),
+      false,
+    )
   })
 
   it("accepts visible text even with leading invisible chars", () => {

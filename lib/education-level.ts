@@ -31,9 +31,19 @@ export function stripInvisibleChars(text: string): string {
     .replace(VARIATION_SELECTOR_SUPPLEMENT_RE, "")
 }
 
+/** Strip combining marks (Mn/Mc/Me) — invisible without a base letter; used for empty-soal checks. */
+function stripCombiningMarks(text: string): string {
+  return text.replace(/\p{M}/gu, "")
+}
+
+/** True when text has content beyond whitespace, format chars, and freestanding combining marks. */
+export function textHasVisibleContent(text: string): boolean {
+  return stripCombiningMarks(stripInvisibleChars(text)).trim().length > 0
+}
+
 /** True when assistant/model text has visible content after stripping zero-width fillers. */
 export function assistantTextIsSubstantive(text: string): boolean {
-  return stripInvisibleChars(text).trim().length > 0
+  return textHasVisibleContent(text)
 }
 
 export function extractEducationLevel(text: string): EducationLevel | null {
@@ -116,6 +126,6 @@ export function rebuildSanitizedUserText(
     return `${prefix}${IMAGE_SOLVE_PROMPT}${keterangan}`
   }
 
-  if (!userContent) return null
+  if (!textHasVisibleContent(userContent)) return null
   return `${prefix}\n${userContent}`
 }

@@ -8,6 +8,7 @@ import {
   rebuildSanitizedUserText,
   stripInvisibleChars,
   SOAL_SEPARATOR,
+  textHasVisibleContent,
 } from "./education-level"
 import {
   ALLOWED_IMAGE_MIME_REGEX,
@@ -98,7 +99,7 @@ function refineUserTextSemantics(
   const normalizedText = normalizeLineEndings(
     stripInvisibleChars(textPart.text),
   ).trim()
-  if (!normalizedText) {
+  if (!textHasVisibleContent(normalizedText)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: "Teks soal wajib diisi.",

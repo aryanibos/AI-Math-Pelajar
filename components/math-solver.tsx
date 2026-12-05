@@ -33,6 +33,7 @@ import {
   stripEmbeddedLevelTags,
   stripEmbeddedScaffolding,
   stripInvisibleChars,
+  textHasVisibleContent,
 } from "@/lib/education-level"
 import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
 import { compressCanvasToJpegDataUrl } from "@/lib/compress-image-data-url"
@@ -461,6 +462,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     clearError()
 
     const trimmedText = stripInvisibleChars(textInput).trim()
+    const hasVisibleTextInput = textHasVisibleContent(textInput)
     const contextText = buildContextPrefix(level)
 
     let assembledText = ""
@@ -474,14 +476,14 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
         ? stripEmbeddedLevelTags(stripEmbeddedScaffolding(trimmedText))
         : ""
       assembledText = `${contextText}${IMAGE_SOLVE_PROMPT}${keterangan ? `${KETERANGAN_PREFIX}${keterangan}` : ""}`
-    } else if (trimmedText) {
+    } else if (hasVisibleTextInput) {
       if (containsForbiddenSoalMarkers(trimmedText)) {
         setUploadError("Teks soal mengandung format yang tidak diizinkan.")
         submittingRef.current = false
         return
       }
       const userSoal = stripEmbeddedLevelTags(stripEmbeddedScaffolding(trimmedText))
-      if (!userSoal) {
+      if (!textHasVisibleContent(userSoal)) {
         setUploadError("Teks soal wajib diisi.")
         submittingRef.current = false
         return
@@ -871,7 +873,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
                   <Button
                     onClick={handleSubmit}
                     disabled={
-                      !stripInvisibleChars(textInput).trim() ||
+                      !textHasVisibleContent(textInput) ||
                       isLoading ||
                       isProcessingImageUpload
                     }
