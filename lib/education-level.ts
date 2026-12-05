@@ -16,19 +16,24 @@ export const KETERANGAN_PREFIX = "\n\nKeterangan tambahan: "
 
 const LEVEL_PREFIX_RE = /^\[Tingkat: (SD|SMP|SMA\/SMK|S1)\]/
 const EMBEDDED_LEVEL_TAG_RE = /\[Tingkat: (?:SD|SMP|SMA\/SMK|S1)\]/g
-/** Zero-width, BOM, soft-hyphen, LRM/RLM/ALM, CGJ, Arabic/Syriac format marks (incl. small high/low), Arabic Extended-A/B Cf, MVS, variation selectors, line/paragraph separators, interlinear anchors, Khmer inherent vowels, invisible math/bidi (incl. U+206A–206F), Hangul/Braille fillers, shorthand format controls, musical beam/slur invisibles, Egyptian hieroglyph format controls (incl. U+13440–13455), Kharoshthi format marks, Kaithi invisible markers, object replacement — bypass `.trim()` empty checks. */
+/** Zero-width, BOM, soft-hyphen, LRM/RLM/ALM, CGJ, Arabic/Syriac format marks (incl. small high/low), Arabic Extended-A/B Cf, MVS, variation selectors, line/paragraph separators, interlinear anchors, Khmer inherent vowels, invisible math/bidi (incl. U+206A–206F), Hangul/Braille fillers, shorthand format controls, musical beam/slur invisibles, Egyptian hieroglyph format controls (incl. U+13440–13455), Kharoshthi format marks, Kaithi invisible markers, object replacement — bypass `.trim()` empty checks. C0/C1 controls stripped separately (TAB/LF/CR kept). */
 const INVISIBLE_CHAR_RE =
   /[\u200B-\u200F\u2028\u2029\u034F\u061C\uFEFF\u00AD\u2060-\u2069\u206A-\u206F\u202A-\u202E\u0600-\u0605\u06DD\u06DF-\u06E4\u06E7-\u06ED\u070F\u0883-\u088F\u0890-\u0891\u0898-\u089F\u08B5-\u08BD\u08D3-\u08E2\u180B-\u180E\uFE00-\uFE0F\u115F\u1160\u3164\uFFA0\u2800\uFFF0-\uFFFB\u17B4\u17B5\uFFFC\u{10A0F}\u{10AC8}\u{110BD}\u{110CD}\u{1BCA0}-\u{1BCA3}\u{1D173}-\u{1D17A}\u{13430}-\u{13455}]/gu
 /** Unicode tag characters (supplementary) — hidden “tagged” payload after visible prefix. */
 const UNICODE_TAG_CHAR_RE = /[\u{E0000}-\u{E007F}]/gu
 /** Variation selectors supplement (U+E0100–U+E01EF) — bypass `.trim()` empty checks like FE00–FE0F. */
 const VARIATION_SELECTOR_SUPPLEMENT_RE = /[\u{E0100}-\u{E01EF}]/gu
+/** C0/C1 controls (TAB/LF/CR kept for legitimate soal formatting). */
+const CONTROL_CHAR_RE = /[\p{Cc}]/gu
 
 export function stripInvisibleChars(text: string): string {
   return text
     .replace(INVISIBLE_CHAR_RE, "")
     .replace(UNICODE_TAG_CHAR_RE, "")
     .replace(VARIATION_SELECTOR_SUPPLEMENT_RE, "")
+    .replace(CONTROL_CHAR_RE, (ch) =>
+      ch === "\t" || ch === "\n" || ch === "\r" ? ch : "",
+    )
 }
 
 /** Strip combining marks (Mn/Mc/Me) — invisible without a base letter; used for empty-soal checks. */
