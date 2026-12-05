@@ -45,9 +45,11 @@ const textPartSchema = z.object({
     .pipe(
       z
         .string()
-        .min(1, { message: "Exactly one text part required" })
         .max(MAX_TEXT_CHARS, {
           message: `Teks soal maksimal ${MAX_TEXT_CHARS.toLocaleString("id-ID")} karakter.`,
+        })
+        .refine((s) => textHasVisibleContent(s), {
+          message: "Teks soal wajib diisi.",
         }),
     ),
 })
