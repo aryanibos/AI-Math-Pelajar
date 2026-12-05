@@ -1,6 +1,12 @@
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
-import { assistantTextIsSubstantive } from "./education-level.ts"
+import {
+  assistantTextIsSubstantive,
+  buildContextPrefix,
+  IMAGE_SOLVE_PROMPT,
+  KETERANGAN_PREFIX,
+  rebuildSanitizedUserText,
+} from "./education-level.ts"
 
 describe("assistantTextIsSubstantive", () => {
   it("rejects empty, whitespace-only, and invisible-only output", () => {
@@ -83,5 +89,28 @@ describe("assistantTextIsSubstantive", () => {
   it("accepts visible text even with leading invisible chars", () => {
     assert.equal(assistantTextIsSubstantive("\u200Bx = 1"), true)
     assert.equal(assistantTextIsSubstantive("Jawaban: 42"), true)
+  })
+})
+
+describe("rebuildSanitizedUserText (image keterangan)", () => {
+  it("drops invisible-only keterangan (combining marks, Cf, controls)", () => {
+    const prefix = buildContextPrefix("SD")
+    const imageStem = `${prefix}${IMAGE_SOLVE_PROMPT}`
+    const invisibleOnly = [
+      "\u0300\u0301",
+      "\u200B\u3164",
+      "\u0000\u0001",
+    ]
+    for (const filler of invisibleOnly) {
+      const raw = `${imageStem}${KETERANGAN_PREFIX}${filler}`
+      const rebuilt = rebuildSanitizedUserText(raw, true)
+      assert.equal(rebuilt, imageStem, `expected no keterangan for ${JSON.stringify(filler)}`)
+    }
+  })
+
+  it("keeps visible keterangan on image solves", () => {
+    const prefix = buildContextPrefix("SD")
+    const raw = `${prefix}${IMAGE_SOLVE_PROMPT}${KETERANGAN_PREFIX}lihat sudut kanan`
+    assert.equal(rebuildSanitizedUserText(raw, true), raw)
   })
 })

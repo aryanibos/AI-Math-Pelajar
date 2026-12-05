@@ -125,8 +125,11 @@ export function rebuildSanitizedUserText(
   const prefix = buildContextPrefix(level)
 
   if (hasImage) {
-    const keterangan = userContent
-      ? `${KETERANGAN_PREFIX}${userContent}`
+    const visibleKeterangan = textHasVisibleContent(userContent)
+      ? userContent
+      : ""
+    const keterangan = visibleKeterangan
+      ? `${KETERANGAN_PREFIX}${visibleKeterangan}`
       : ""
     return `${prefix}${IMAGE_SOLVE_PROMPT}${keterangan}`
   }

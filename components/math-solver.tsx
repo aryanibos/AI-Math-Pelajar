@@ -472,8 +472,11 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
         submittingRef.current = false
         return
       }
-      const keterangan = trimmedText
+      const rawKeterangan = trimmedText
         ? stripEmbeddedLevelTags(stripEmbeddedScaffolding(trimmedText))
+        : ""
+      const keterangan = textHasVisibleContent(rawKeterangan)
+        ? rawKeterangan
         : ""
       assembledText = `${contextText}${IMAGE_SOLVE_PROMPT}${keterangan ? `${KETERANGAN_PREFIX}${keterangan}` : ""}`
     } else if (hasVisibleTextInput) {
