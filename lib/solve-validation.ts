@@ -102,6 +102,7 @@ function refineUserTextSemantics(
 ) {
   const textParts = parts.filter((p) => p.type === "text")
   const fileParts = parts.filter((p) => p.type === "file")
+  if (textParts.length !== 1 || fileParts.length > 1) return
   const textPart = textParts[0]
   if (!textPart) return
 
@@ -181,6 +182,24 @@ function refineUserTextSemantics(
     return
   }
 
+  const sanitized = rebuildSanitizedUserText(normalizedText, hasImage)
+  if (sanitized === null) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Teks soal wajib diisi.",
+      path: [...pathPrefix, "parts"],
+    })
+    return
+  }
+  if (normalizedText !== sanitized) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Invalid request structure",
+      path: [...pathPrefix, "parts"],
+    })
+    return
+  }
+
   for (const filePart of fileParts) {
     if (
       typeof filePart.url !== "string" ||
@@ -237,23 +256,6 @@ function refineUserTextSemantics(
       })
       return
     }
-  }
-
-  const sanitized = rebuildSanitizedUserText(normalizedText, hasImage)
-  if (sanitized === null) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Teks soal wajib diisi.",
-      path: [...pathPrefix, "parts"],
-    })
-    return
-  }
-  if (normalizedText !== sanitized) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Invalid request structure",
-      path: [...pathPrefix, "parts"],
-    })
   }
 }
 
