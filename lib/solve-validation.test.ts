@@ -106,6 +106,34 @@ describe("solveRequestSchema", () => {
     }
   })
 
+  it("rejects mediaType mismatch before image base64 decode", () => {
+    const prefix = buildContextPrefix("SD")
+    const text = `${prefix}${IMAGE_SOLVE_PROMPT}`
+    const result = solveRequestSchema.safeParse({
+      messages: [
+        {
+          role: "user",
+          parts: [
+            { type: "text", text },
+            {
+              type: "file",
+              mediaType: "image/jpeg",
+              url: MIN_PNG_DATA_URL,
+            },
+          ],
+        },
+      ],
+    })
+    assert.equal(result.success, false)
+    if (!result.success) {
+      const messages = result.error.issues.map((i) => i.message)
+      assert.ok(
+        messages.includes("Invalid image data URL"),
+        `expected image error, got: ${messages.join(", ")}`,
+      )
+    }
+  })
+
   it("rejects tampered level tag before image decode (canonical prefix required)", () => {
     const result = solveRequestSchema.safeParse({
       messages: [

@@ -236,7 +236,11 @@ function refineUserTextSemantics(
       })
       return
     }
-    if (!isValidImageDataUrl(filePart.url)) {
+    const declaredInUrl = filePart.url.match(/^data:(image\/[^;]+)/i)?.[1]
+    if (
+      !declaredInUrl ||
+      normalizeImageMime(declaredInUrl) !== normalizeImageMime(filePart.mediaType)
+    ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Invalid image data URL",
@@ -244,11 +248,7 @@ function refineUserTextSemantics(
       })
       return
     }
-    const declaredInUrl = filePart.url.match(/^data:(image\/[^;]+)/i)?.[1]
-    if (
-      !declaredInUrl ||
-      normalizeImageMime(declaredInUrl) !== normalizeImageMime(filePart.mediaType)
-    ) {
+    if (!isValidImageDataUrl(filePart.url)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Invalid image data URL",
