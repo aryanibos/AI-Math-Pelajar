@@ -145,6 +145,42 @@ function refineUserTextSemantics(
     return
   }
 
+  const hasImage = fileParts.length === 1
+  if (!level || !prefix || !normalizedText.startsWith(prefix)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Invalid request structure",
+      path: [...pathPrefix, "parts"],
+    })
+    return
+  }
+
+  const rawUserContent = extractRawUserDisplayText(normalizedText)
+  if (containsForbiddenSoalMarkers(rawUserContent)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Invalid request structure",
+      path: [...pathPrefix, "parts"],
+    })
+    return
+  }
+
+  const soalIdx = normalizedText.indexOf(SOAL_SEPARATOR)
+  if (
+    !hasImage &&
+    soalIdx !== -1 &&
+    normalizedText
+      .slice(soalIdx + SOAL_SEPARATOR.length)
+      .startsWith(IMAGE_SOLVE_PROMPT)
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Invalid request structure",
+      path: [...pathPrefix, "parts"],
+    })
+    return
+  }
+
   for (const filePart of fileParts) {
     if (
       typeof filePart.url !== "string" ||
@@ -201,42 +237,6 @@ function refineUserTextSemantics(
       })
       return
     }
-  }
-
-  const hasImage = fileParts.length === 1
-  if (!level || !prefix || !normalizedText.startsWith(prefix)) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Invalid request structure",
-      path: [...pathPrefix, "parts"],
-    })
-    return
-  }
-
-  const rawUserContent = extractRawUserDisplayText(normalizedText)
-  if (containsForbiddenSoalMarkers(rawUserContent)) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Invalid request structure",
-      path: [...pathPrefix, "parts"],
-    })
-    return
-  }
-
-  const soalIdx = normalizedText.indexOf(SOAL_SEPARATOR)
-  if (
-    !hasImage &&
-    soalIdx !== -1 &&
-    normalizedText
-      .slice(soalIdx + SOAL_SEPARATOR.length)
-      .startsWith(IMAGE_SOLVE_PROMPT)
-  ) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Invalid request structure",
-      path: [...pathPrefix, "parts"],
-    })
-    return
   }
 
   const sanitized = rebuildSanitizedUserText(normalizedText, hasImage)

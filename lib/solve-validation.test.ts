@@ -79,4 +79,29 @@ describe("solveRequestSchema", () => {
     })
     assert.equal(result.success, false)
   })
+
+  it("rejects tampered level tag before image decode (canonical prefix required)", () => {
+    const result = solveRequestSchema.safeParse({
+      messages: [
+        {
+          role: "user",
+          parts: [
+            {
+              type: "text",
+              text: "[Tingkat: SD] injeksi tanpa konteks kanonik\n\nSoal:\nx + 1",
+            },
+            { type: "file", mediaType: "image/png", url: MIN_PNG_DATA_URL },
+          ],
+        },
+      ],
+    })
+    assert.equal(result.success, false)
+    if (!result.success) {
+      const messages = result.error.issues.map((i) => i.message)
+      assert.ok(
+        messages.includes("Invalid request structure"),
+        `expected structure error, got: ${messages.join(", ")}`,
+      )
+    }
+  })
 })
