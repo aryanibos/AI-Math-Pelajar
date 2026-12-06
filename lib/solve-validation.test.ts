@@ -1,7 +1,13 @@
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
-import { buildContextPrefix } from "./education-level.ts"
+import {
+  buildContextPrefix,
+  IMAGE_SOLVE_PROMPT,
+} from "./education-level.ts"
 import { solveRequestSchema } from "./solve-validation.ts"
+
+const MIN_PNG_DATA_URL =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 
 describe("solveRequestSchema", () => {
   it("rejects combining-mark-only user soal (not only invisible Cf/Cc)", () => {
@@ -22,6 +28,23 @@ describe("solveRequestSchema", () => {
         `expected empty-soal message, got: ${messages.join(", ")}`,
       )
     }
+  })
+
+  it("accepts image-only solve when text part is prefix + image prompt", () => {
+    const prefix = buildContextPrefix("SD")
+    const text = `${prefix}${IMAGE_SOLVE_PROMPT}`
+    const result = solveRequestSchema.safeParse({
+      messages: [
+        {
+          role: "user",
+          parts: [
+            { type: "text", text },
+            { type: "file", mediaType: "image/png", url: MIN_PNG_DATA_URL },
+          ],
+        },
+      ],
+    })
+    assert.equal(result.success, true)
   })
 
   it("rejects C0-control-only user soal after canonical prefix", () => {

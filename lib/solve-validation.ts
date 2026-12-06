@@ -6,6 +6,8 @@ import {
   extractRawUserDisplayText,
   IMAGE_SOLVE_PROMPT,
   rebuildSanitizedUserText,
+  stripEmbeddedLevelTags,
+  stripEmbeddedScaffolding,
   stripInvisibleChars,
   SOAL_SEPARATOR,
   textHasVisibleContent,
@@ -35,6 +37,20 @@ function normalizeLineEndings(text: string): string {
   return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n")
 }
 
+/** Visible user soal on the text part (prefix / image stem excluded; image pairing checked in superRefine). */
+function userSoalPassesTextPartPipe(normalizedText: string): boolean {
+  const level = extractEducationLevel(normalizedText)
+  if (!level) return false
+  const prefix = buildContextPrefix(level)
+  if (!normalizedText.startsWith(prefix)) return false
+  if (normalizedText.slice(prefix.length).startsWith(IMAGE_SOLVE_PROMPT)) {
+    return true
+  }
+  const rawUser = extractRawUserDisplayText(normalizedText)
+  const userContent = stripEmbeddedLevelTags(stripEmbeddedScaffolding(rawUser))
+  return textHasVisibleContent(userContent)
+}
+
 const textPartSchema = z.object({
   type: z.literal("text"),
   text: z
@@ -48,7 +64,7 @@ const textPartSchema = z.object({
         .max(MAX_TEXT_CHARS, {
           message: `Teks soal maksimal ${MAX_TEXT_CHARS.toLocaleString("id-ID")} karakter.`,
         })
-        .refine((s) => textHasVisibleContent(s), {
+        .refine((s) => userSoalPassesTextPartPipe(s), {
           message: "Teks soal wajib diisi.",
         }),
     ),
