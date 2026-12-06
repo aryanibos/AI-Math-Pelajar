@@ -56,7 +56,7 @@ const textPartSchema = z.object({
   text: z
     .string()
     .transform((s) =>
-      normalizeLineEndings(stripInvisibleChars(s)).trim(),
+      normalizeLineEndings(stripInvisibleChars(s)).trimStart(),
     )
     .pipe(
       z
@@ -116,8 +116,19 @@ function refineUserTextSemantics(
 
   const normalizedText = normalizeLineEndings(
     stripInvisibleChars(textPart.text),
-  ).trim()
-  if (!textHasVisibleContent(normalizedText)) {
+  ).trimStart()
+  const level = extractEducationLevel(normalizedText)
+  const prefix = level ? buildContextPrefix(level) : null
+  if (prefix && normalizedText.startsWith(prefix)) {
+    if (!userSoalPassesTextPartPipe(normalizedText)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Teks soal wajib diisi.",
+        path: [...pathPrefix, "parts"],
+      })
+      return
+    }
+  } else if (!textHasVisibleContent(normalizedText)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: "Teks soal wajib diisi.",
@@ -193,8 +204,7 @@ function refineUserTextSemantics(
   }
 
   const hasImage = fileParts.length === 1
-  const level = extractEducationLevel(normalizedText)
-  if (!level || !normalizedText.startsWith(buildContextPrefix(level))) {
+  if (!level || !prefix || !normalizedText.startsWith(prefix)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: "Invalid request structure",

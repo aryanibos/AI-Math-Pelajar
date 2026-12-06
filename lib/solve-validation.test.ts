@@ -47,6 +47,26 @@ describe("solveRequestSchema", () => {
     assert.equal(result.success, true)
   })
 
+  it("rejects canonical prefix with no user soal (empty message)", () => {
+    const prefix = buildContextPrefix("SD")
+    const result = solveRequestSchema.safeParse({
+      messages: [
+        {
+          role: "user",
+          parts: [{ type: "text", text: prefix }],
+        },
+      ],
+    })
+    assert.equal(result.success, false)
+    if (!result.success) {
+      const messages = result.error.issues.map((i) => i.message)
+      assert.ok(
+        messages.includes("Teks soal wajib diisi."),
+        `expected empty-soal message, got: ${messages.join(", ")}`,
+      )
+    }
+  })
+
   it("rejects C0-control-only user soal after canonical prefix", () => {
     const prefix = buildContextPrefix("SMP")
     const result = solveRequestSchema.safeParse({
