@@ -26,9 +26,38 @@ describe("requestLooselyHasFilePart", () => {
         messages: [
           {
             role: "user",
+            parts: [{ type: "file", mediaType: "image/png" }],
+          },
+        ],
+      }),
+      false,
+    )
+    assert.equal(
+      requestLooselyHasFilePart({
+        messages: [
+          {
+            role: "user",
             parts: [
               { type: "text", text: "x" },
               { type: "file", mediaType: "image/png", url: "data:" },
+            ],
+          },
+        ],
+      }),
+      false,
+    )
+    assert.equal(
+      requestLooselyHasFilePart({
+        messages: [
+          {
+            role: "user",
+            parts: [
+              { type: "text", text: "x" },
+              {
+                type: "file",
+                mediaType: "image/png",
+                url: "data:image/png;base64,AAAA",
+              },
             ],
           },
         ],

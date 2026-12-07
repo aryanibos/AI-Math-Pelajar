@@ -319,7 +319,7 @@ export const solveRequestSchema = z.object({
 
 export type SolveRequest = z.infer<typeof solveRequestSchema>
 
-/** True when raw JSON (pre-Zod) includes a file part — image decode may have run during validation. */
+/** True when raw JSON includes a file part that may run image validation/decode (quota not refunded on 400). */
 export function requestLooselyHasFilePart(body: unknown): boolean {
   if (!body || typeof body !== "object" || !("messages" in body)) return false
   const messages = (body as { messages?: unknown }).messages
@@ -331,13 +331,11 @@ export function requestLooselyHasFilePart(body: unknown): boolean {
     const parts = (message as { parts?: unknown }).parts
     if (!Array.isArray(parts)) continue
     for (const part of parts) {
-      if (
-        part &&
-        typeof part === "object" &&
-        (part as { type?: string }).type === "file"
-      ) {
-        return true
-      }
+      if (!part || typeof part !== "object") continue
+      if ((part as { type?: string }).type !== "file") continue
+      const url = (part as { url?: unknown }).url
+      // Structural `{ type: "file" }` without base64 payload never reaches image decode.
+      if (typeof url === "string" && url.includes("base64,")) return true
     }
   }
   return false

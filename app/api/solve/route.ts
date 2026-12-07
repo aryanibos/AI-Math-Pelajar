@@ -274,7 +274,7 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     const aborted = clientAbortedResponse(req, refundQuotaOnce)
     if (aborted) return aborted
-    // Text-only validation failures did not run image decode — refund so honest client mistakes are not charged.
+    // Refund when validation did not process a base64 image payload (honest text/structure mistakes).
     if (!requestLooselyHasFilePart(body)) {
       refundQuotaOnce()
     }
