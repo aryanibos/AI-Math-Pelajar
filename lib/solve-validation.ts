@@ -16,7 +16,8 @@ import {
   ALLOWED_IMAGE_MIME_REGEX,
   DATA_URL_IMAGE_RE,
   estimateDataUrlBytes,
-  isValidImageDataUrl,
+  imageDataUrlPassesPreDecodeChecks,
+  verifyImageDataUrlFullDecode,
   MAX_IMAGE_BYTES,
   MAX_MESSAGES,
   MAX_TEXT_CHARS,
@@ -31,7 +32,7 @@ const dataUrlImageSchema = z
   .refine((url) => estimateDataUrlBytes(url) <= MAX_IMAGE_BYTES, {
     message: `Image must be at most ${MAX_IMAGE_BYTES / (1024 * 1024)}MB`,
   })
-  // Full decode in `refineUserTextSemantics` via `isValidImageDataUrl` after rate limit.
+  // Full decode in `refineUserTextSemantics` via verifyImageDataUrlFullDecode after rate limit.
 
 function normalizeLineEndings(text: string): string {
   return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n")
@@ -248,7 +249,15 @@ function refineUserTextSemantics(
       })
       return
     }
-    if (!isValidImageDataUrl(filePart.url)) {
+    if (!imageDataUrlPassesPreDecodeChecks(filePart.url)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Invalid image data URL",
+        path: [...pathPrefix, "parts"],
+      })
+      return
+    }
+    if (!verifyImageDataUrlFullDecode(filePart.url)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Invalid image data URL",

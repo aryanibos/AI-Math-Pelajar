@@ -241,19 +241,20 @@ export function sniffImageMimeFromDataUrl(dataUrl: string): string | null {
 export const DATA_URL_IMAGE_RE =
   /^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/i
 
-/** Shared client/server image data URL validation (strict shape + sniff). */
-export function isValidImageDataUrl(url: string): boolean {
-  if (!DATA_URL_IMAGE_RE.test(url)) return false
-  if (estimateDataUrlBytes(url) > MAX_IMAGE_BYTES) return false
-
+/** Sniff + base64 sample checks — no full payload decode (use before rate-limit-heavy decode). */
+export function imageDataUrlPassesPreDecodeChecks(url: string): boolean {
   const declared = url.match(/^data:(image\/[^;]+)/i)?.[1]
   const sniffed = sniffImageMimeFromDataUrl(url)
   if (!declared || !sniffed) return false
   if (normalizeImageMime(declared) !== sniffed) return false
-
   const base64 = url.slice(url.indexOf(",") + 1)
-  if (!hasValidBase64Sample(base64)) return false
+  return hasValidBase64Sample(base64)
+}
 
+/** Full decode + byte-length and MIME re-sniff (caller should run cheap checks first). */
+export function verifyImageDataUrlFullDecode(url: string): boolean {
+  const declared = url.match(/^data:(image\/[^;]+)/i)?.[1]
+  if (!declared) return false
   const bytes = decodeImageDataUrlBytes(url)
   if (!bytes) return false
   if (bytes.length !== estimateDataUrlBytes(url)) return false
@@ -261,6 +262,13 @@ export function isValidImageDataUrl(url: string): boolean {
   if (!resniff || normalizeImageMime(resniff) !== normalizeImageMime(declared)) {
     return false
   }
-
   return true
+}
+
+/** Shared client/server image data URL validation (strict shape + sniff). */
+export function isValidImageDataUrl(url: string): boolean {
+  if (!DATA_URL_IMAGE_RE.test(url)) return false
+  if (estimateDataUrlBytes(url) > MAX_IMAGE_BYTES) return false
+  if (!imageDataUrlPassesPreDecodeChecks(url)) return false
+  return verifyImageDataUrlFullDecode(url)
 }

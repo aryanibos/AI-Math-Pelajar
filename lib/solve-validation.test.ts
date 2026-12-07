@@ -134,6 +134,36 @@ describe("solveRequestSchema", () => {
     }
   })
 
+  it("rejects magic-byte mismatch before full image base64 decode", () => {
+    const prefix = buildContextPrefix("SD")
+    const text = `${prefix}${IMAGE_SOLVE_PROMPT}`
+    const jpegInPngWrapper =
+      "data:image/png;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDAREAAhEBAxEB/8QAFwABAQEBAAAAAAAAAAAAAAAAAAUGB//EABQBAQAAAAAAAAAAAAAAAAAAAAD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAGfAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAQUCf//EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQMBAT8Bf//EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQIBAT8Bf//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEABj8Cf//Z"
+    const result = solveRequestSchema.safeParse({
+      messages: [
+        {
+          role: "user",
+          parts: [
+            { type: "text", text },
+            {
+              type: "file",
+              mediaType: "image/png",
+              url: jpegInPngWrapper,
+            },
+          ],
+        },
+      ],
+    })
+    assert.equal(result.success, false)
+    if (!result.success) {
+      const messages = result.error.issues.map((i) => i.message)
+      assert.ok(
+        messages.includes("Invalid image data URL"),
+        `expected image error, got: ${messages.join(", ")}`,
+      )
+    }
+  })
+
   it("rejects tampered level tag before image decode (canonical prefix required)", () => {
     const result = solveRequestSchema.safeParse({
       messages: [
