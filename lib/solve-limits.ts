@@ -241,6 +241,11 @@ export function sniffImageMimeFromDataUrl(dataUrl: string): string | null {
 export const DATA_URL_IMAGE_RE =
   /^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/i
 
+/** True when a data URL declares a base64 payload (`;base64,`, case-insensitive). */
+export function dataUrlHasBase64Payload(url: string): boolean {
+  return /;base64,/i.test(url)
+}
+
 /** Sniff + base64 sample checks — no full payload decode (use before rate-limit-heavy decode). */
 export function imageDataUrlPassesPreDecodeChecks(url: string): boolean {
   const declared = url.match(/^data:(image\/[^;]+)/i)?.[1]

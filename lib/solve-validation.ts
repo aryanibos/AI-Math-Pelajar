@@ -15,6 +15,7 @@ import {
 import {
   ALLOWED_IMAGE_MIME_REGEX,
   DATA_URL_IMAGE_RE,
+  dataUrlHasBase64Payload,
   estimateDataUrlBytes,
   imageDataUrlPassesPreDecodeChecks,
   verifyImageDataUrlFullDecode,
@@ -335,7 +336,7 @@ export function requestLooselyHasFilePart(body: unknown): boolean {
       if ((part as { type?: string }).type !== "file") continue
       const url = (part as { url?: unknown }).url
       // Structural `{ type: "file" }` without base64 payload never reaches image decode.
-      if (typeof url === "string" && url.includes("base64,")) return true
+      if (typeof url === "string" && dataUrlHasBase64Payload(url)) return true
     }
   }
   return false
