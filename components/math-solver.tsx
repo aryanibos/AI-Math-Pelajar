@@ -35,7 +35,7 @@ import {
   stripInvisibleChars,
   textHasVisibleContent,
 } from "@/lib/education-level"
-import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
+import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, parseImageDataUrlDeclaredMime, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
 import { compressCanvasToJpegDataUrl } from "@/lib/compress-image-data-url"
 import { formatChatError, resolveSolveTransportError } from "@/lib/format-chat-error"
 
@@ -521,9 +521,8 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     const parts: Array<{ type: "text"; text: string } | { type: "file"; mediaType: string; url: string }> = []
     
     if (imagePreview) {
-      // Extract mime type from base64 data URL
-      const mimeMatch = imagePreview.match(/^data:(image\/[^;]+);base64,/)
-      const mimeType = normalizeImageMime(mimeMatch ? mimeMatch[1] : "image/jpeg")
+      const mimeType =
+        parseImageDataUrlDeclaredMime(imagePreview) ?? "image/jpeg"
       if (!isAllowedImageMime(mimeType)) {
         setUploadError("Format gambar harus JPEG, PNG, WebP, atau GIF.")
         submittingRef.current = false

@@ -118,8 +118,8 @@ export function estimateSolveRequestBodyBytes(
     | { type: "file"; mediaType: string; url: string }
   > = [{ type: "text", text: assembledText }]
   if (imageDataUrl) {
-    const mimeMatch = imageDataUrl.match(/^data:(image\/[^;]+);base64,/)
-    const mediaType = mimeMatch ? normalizeImageMime(mimeMatch[1]) : "image/jpeg"
+    const mediaType =
+      parseImageDataUrlDeclaredMime(imageDataUrl) ?? "image/jpeg"
     parts.push({ type: "file", mediaType, url: imageDataUrl })
   }
   // Match prepareSendMessagesRequest / useChat payload shape (incl. trigger + messageId).
@@ -244,6 +244,13 @@ export const DATA_URL_IMAGE_RE =
 /** True when a data URL declares a base64 payload (`;base64,`, case-insensitive). */
 export function dataUrlHasBase64Payload(url: string): boolean {
   return /;base64,/i.test(url)
+}
+
+/** Declared image MIME from a `data:image/...;base64,` URL (`;base64,` case-insensitive). */
+export function parseImageDataUrlDeclaredMime(dataUrl: string): string | null {
+  const match = dataUrl.match(/^data:(image\/[^;]+);base64,/i)
+  if (!match?.[1]) return null
+  return normalizeImageMime(match[1])
 }
 
 /** Sniff + base64 sample checks — no full payload decode (use before rate-limit-heavy decode). */
