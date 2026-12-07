@@ -319,6 +319,30 @@ export const solveRequestSchema = z.object({
 
 export type SolveRequest = z.infer<typeof solveRequestSchema>
 
+/** True when raw JSON (pre-Zod) includes a file part — image decode may have run during validation. */
+export function requestLooselyHasFilePart(body: unknown): boolean {
+  if (!body || typeof body !== "object" || !("messages" in body)) return false
+  const messages = (body as { messages?: unknown }).messages
+  if (!Array.isArray(messages)) return false
+  for (const message of messages) {
+    if (!message || typeof message !== "object" || !("parts" in message)) {
+      continue
+    }
+    const parts = (message as { parts?: unknown }).parts
+    if (!Array.isArray(parts)) continue
+    for (const part of parts) {
+      if (
+        part &&
+        typeof part === "object" &&
+        (part as { type?: string }).type === "file"
+      ) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
 /** Flatten Zod issues, including nested union branch errors, for API responses. */
 export function zodFieldErrors(error: z.ZodError): Record<string, string[]> {
   const out: Record<string, string[]> = {}

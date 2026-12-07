@@ -4,10 +4,39 @@ import {
   buildContextPrefix,
   IMAGE_SOLVE_PROMPT,
 } from "./education-level.ts"
-import { solveRequestSchema } from "./solve-validation.ts"
+import {
+  requestLooselyHasFilePart,
+  solveRequestSchema,
+} from "./solve-validation.ts"
 
 const MIN_PNG_DATA_URL =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+
+describe("requestLooselyHasFilePart", () => {
+  it("detects file parts in loose request bodies", () => {
+    assert.equal(requestLooselyHasFilePart(null), false)
+    assert.equal(
+      requestLooselyHasFilePart({
+        messages: [{ role: "user", parts: [{ type: "text", text: "x" }] }],
+      }),
+      false,
+    )
+    assert.equal(
+      requestLooselyHasFilePart({
+        messages: [
+          {
+            role: "user",
+            parts: [
+              { type: "text", text: "x" },
+              { type: "file", mediaType: "image/png", url: "data:" },
+            ],
+          },
+        ],
+      }),
+      true,
+    )
+  })
+})
 
 describe("solveRequestSchema", () => {
   it("rejects combining-mark-only user soal (not only invisible Cf/Cc)", () => {

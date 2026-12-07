@@ -7,6 +7,7 @@ import {
   rebuildSanitizedUserText,
 } from "@/lib/education-level"
 import {
+  requestLooselyHasFilePart,
   solveRequestSchema,
   zodFieldErrors,
   zodUserFacingDetails,
@@ -273,6 +274,10 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     const aborted = clientAbortedResponse(req, refundQuotaOnce)
     if (aborted) return aborted
+    // Text-only validation failures did not run image decode — refund so honest client mistakes are not charged.
+    if (!requestLooselyHasFilePart(body)) {
+      refundQuotaOnce()
+    }
     const details =
       process.env.NODE_ENV === "production"
         ? zodUserFacingDetails(parsed.error)
