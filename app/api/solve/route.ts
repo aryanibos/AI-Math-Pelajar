@@ -7,8 +7,8 @@ import {
   rebuildSanitizedUserText,
 } from "@/lib/education-level"
 import {
-  requestLooselyHasFilePart,
   solveRequestSchema,
+  zodValidationFailureAllowsQuotaRefund,
   zodFieldErrors,
   zodUserFacingDetails,
 } from "@/lib/solve-validation"
@@ -274,8 +274,8 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     const aborted = clientAbortedResponse(req, refundQuotaOnce)
     if (aborted) return aborted
-    // Refund when validation did not process a base64 image payload (honest text/structure mistakes).
-    if (!requestLooselyHasFilePart(body)) {
+    // Refund honest text/structure mistakes; keep quota when image validation/decode failed.
+    if (zodValidationFailureAllowsQuotaRefund(parsed.error)) {
       refundQuotaOnce()
     }
     const details =

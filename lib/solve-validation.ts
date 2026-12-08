@@ -320,6 +320,30 @@ export const solveRequestSchema = z.object({
 
 export type SolveRequest = z.infer<typeof solveRequestSchema>
 
+const IMAGE_VALIDATION_FAILURE_MESSAGES = new Set([
+  "Invalid image data URL",
+  "mediaType must match the image data URL",
+])
+
+function isImageValidationFailureMessage(message: string): boolean {
+  if (IMAGE_VALIDATION_FAILURE_MESSAGES.has(message)) return true
+  return message.startsWith("Image must be at most")
+}
+
+/**
+ * True when Zod 400 should refund rate-limit quota.
+ * Image-decode failures are not refunded; text/structure mistakes are, even with a valid-looking file part.
+ */
+export function zodValidationFailureAllowsQuotaRefund(error: z.ZodError): boolean {
+  const flat = zodFieldErrors(error)
+  for (const key of Object.keys(flat)) {
+    for (const msg of flat[key] ?? []) {
+      if (isImageValidationFailureMessage(msg)) return false
+    }
+  }
+  return true
+}
+
 /** True when raw JSON includes a file part that may run image validation/decode (quota not refunded on 400). */
 export function requestLooselyHasFilePart(body: unknown): boolean {
   if (!body || typeof body !== "object" || !("messages" in body)) return false

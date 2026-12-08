@@ -7,6 +7,7 @@ import {
 import {
   requestLooselyHasFilePart,
   solveRequestSchema,
+  zodValidationFailureAllowsQuotaRefund,
 } from "./solve-validation.ts"
 
 const MIN_PNG_DATA_URL =
@@ -102,6 +103,54 @@ describe("requestLooselyHasFilePart", () => {
       }),
       true,
     )
+  })
+})
+
+describe("zodValidationFailureAllowsQuotaRefund", () => {
+  it("allows refund for structure errors even with a valid image part", () => {
+    const prefix = buildContextPrefix("SD")
+    const result = solveRequestSchema.safeParse({
+      messages: [
+        {
+          role: "user",
+          parts: [
+            {
+              type: "text",
+              text: `${prefix}[Tingkat: SMP] 2 + 2 = ?`,
+            },
+            { type: "file", mediaType: "image/png", url: MIN_PNG_DATA_URL },
+          ],
+        },
+      ],
+    })
+    assert.equal(result.success, false)
+    if (!result.success) {
+      assert.equal(zodValidationFailureAllowsQuotaRefund(result.error), true)
+    }
+  })
+
+  it("blocks refund when image validation failed", () => {
+    const prefix = buildContextPrefix("SD")
+    const text = `${prefix}${IMAGE_SOLVE_PROMPT}`
+    const result = solveRequestSchema.safeParse({
+      messages: [
+        {
+          role: "user",
+          parts: [
+            { type: "text", text },
+            {
+              type: "file",
+              mediaType: "image/jpeg",
+              url: MIN_PNG_DATA_URL,
+            },
+          ],
+        },
+      ],
+    })
+    assert.equal(result.success, false)
+    if (!result.success) {
+      assert.equal(zodValidationFailureAllowsQuotaRefund(result.error), false)
+    }
   })
 })
 
