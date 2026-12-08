@@ -83,6 +83,22 @@ describe("rejectCrossOriginBrowserPost", () => {
     assert.equal(res.status, 403)
   })
 
+  it("rejects invisible-only Origin (e.g. U+200B) before rate-limit", () => {
+    // Node's Request rejects non-ByteString header values — simulate undici edge cases.
+    const req = {
+      headers: {
+        get(name: string) {
+          if (name === "origin") return "\u200B\uFEFF"
+          if (name === "host") return "app.example"
+          return null
+        },
+      },
+    } as unknown as Request
+    const res = rejectCrossOriginBrowserPost(req, jsonResponder)
+    assert.ok(res)
+    assert.equal(res.status, 403)
+  })
+
   it("normalizes default HTTPS port on Host", () => {
     const req = post("https://app.example/api/solve", {
       Origin: "https://app.example",

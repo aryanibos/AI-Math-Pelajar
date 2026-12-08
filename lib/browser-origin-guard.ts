@@ -1,3 +1,8 @@
+import {
+  stripInvisibleChars,
+  textHasVisibleContent,
+} from "./education-level"
+
 /** Strip default ports so `Host: app.example:443` matches `Origin: https://app.example`. */
 function canonicalRequestHost(hostHeader: string, isHttps: boolean): string {
   const trimmed = hostHeader.trim()
@@ -19,11 +24,13 @@ export function rejectCrossOriginBrowserPost(
   respond: (body: unknown, init?: ResponseInit) => Response,
 ): Response | null {
   const originHeader = req.headers.get("origin")
-  // Present but empty/whitespace — invalid client header; reject before rate-limit (no quota charge).
-  if (originHeader !== null && !originHeader.trim()) {
+  // Present but no visible URL (whitespace / zero-width only) — reject before rate-limit.
+  if (originHeader !== null && !textHasVisibleContent(originHeader)) {
     return respond({ error: "Invalid request" }, { status: 403 })
   }
-  const origin = originHeader?.trim()
+  const origin = originHeader
+    ? stripInvisibleChars(originHeader).trim()
+    : ""
   if (!origin) {
     return null
   }
@@ -67,7 +74,14 @@ export function rejectProductionPostWithoutOrigin(
   req: Request,
   respond: (body: unknown, init?: ResponseInit) => Response,
 ): Response | null {
-  if (req.headers.get("origin")?.trim()) return null
+  const originHeader = req.headers.get("origin")
+  if (
+    originHeader !== null &&
+    textHasVisibleContent(originHeader) &&
+    stripInvisibleChars(originHeader).trim()
+  ) {
+    return null
+  }
   if (
     process.env.NODE_ENV === "production" &&
     process.env.ALLOW_SOLVE_WITHOUT_ORIGIN !== "1"
