@@ -1,6 +1,9 @@
 import { describe, it, beforeEach, afterEach } from "node:test"
 import assert from "node:assert/strict"
-import { rejectCrossOriginBrowserPost } from "./browser-origin-guard.ts"
+import {
+  rejectCrossOriginBrowserPost,
+  rejectProductionPostWithoutOrigin,
+} from "./browser-origin-guard.ts"
 
 function jsonResponder(body: unknown, init?: ResponseInit): Response {
   return Response.json(body, init)
@@ -43,19 +46,8 @@ describe("rejectCrossOriginBrowserPost", () => {
     assert.equal(rejectCrossOriginBrowserPost(req, jsonResponder), null)
   })
 
-  it("rejects POST without Origin in production", () => {
+  it("does not reject missing Origin before rate-limit (see rejectProductionPostWithoutOrigin)", () => {
     process.env.NODE_ENV = "production"
-    const req = post("https://app.example/api/solve", {
-      Host: "app.example",
-    })
-    const res = rejectCrossOriginBrowserPost(req, jsonResponder)
-    assert.ok(res)
-    assert.equal(res.status, 403)
-  })
-
-  it("allows POST without Origin in production when ALLOW_SOLVE_WITHOUT_ORIGIN=1", () => {
-    process.env.NODE_ENV = "production"
-    process.env.ALLOW_SOLVE_WITHOUT_ORIGIN = "1"
     const req = post("https://app.example/api/solve", {
       Host: "app.example",
     })
@@ -116,5 +108,54 @@ describe("rejectCrossOriginBrowserPost", () => {
       "x-forwarded-host": "app.example",
     })
     assert.equal(rejectCrossOriginBrowserPost(req, jsonResponder), null)
+  })
+})
+
+describe("rejectProductionPostWithoutOrigin", () => {
+  const env = process.env
+
+  beforeEach(() => {
+    process.env = { ...env }
+    delete process.env.ALLOW_SOLVE_WITHOUT_ORIGIN
+  })
+
+  afterEach(() => {
+    process.env = env
+  })
+
+  it("allows POST without Origin in non-production", () => {
+    process.env.NODE_ENV = "development"
+    const req = post("https://app.example/api/solve", {
+      Host: "app.example",
+    })
+    assert.equal(rejectProductionPostWithoutOrigin(req, jsonResponder), null)
+  })
+
+  it("rejects POST without Origin in production", () => {
+    process.env.NODE_ENV = "production"
+    const req = post("https://app.example/api/solve", {
+      Host: "app.example",
+    })
+    const res = rejectProductionPostWithoutOrigin(req, jsonResponder)
+    assert.ok(res)
+    assert.equal(res.status, 403)
+  })
+
+  it("allows POST without Origin in production when ALLOW_SOLVE_WITHOUT_ORIGIN=1", () => {
+    process.env.NODE_ENV = "production"
+    process.env.ALLOW_SOLVE_WITHOUT_ORIGIN = "1"
+    const req = post("https://app.example/api/solve", {
+      Host: "app.example",
+    })
+    assert.equal(rejectProductionPostWithoutOrigin(req, jsonResponder), null)
+  })
+
+  it("no-ops when Origin is present", () => {
+    process.env.NODE_ENV = "production"
+    const req = post("https://app.example/api/solve", {
+      Origin: "https://app.example",
+      Host: "app.example",
+    })
+    assert.equal(rejectProductionPostWithoutOrigin(req, jsonResponder), null)
   })
 })

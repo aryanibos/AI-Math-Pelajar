@@ -11,8 +11,8 @@ function canonicalRequestHost(hostHeader: string, isHttps: boolean): string {
 
 /**
  * Reject browser cross-origin POSTs before rate-limiting (no quota charge).
- * In production, POSTs without `Origin` are rejected unless
- * `ALLOW_SOLVE_WITHOUT_ORIGIN=1` (non-browser integrations / health checks).
+ * When `Origin` is absent, returns null — use `rejectProductionPostWithoutOrigin`
+ * after rate-limiting so missing-Origin spam cannot bypass the hourly cap.
  */
 export function rejectCrossOriginBrowserPost(
   req: Request,
@@ -20,12 +20,6 @@ export function rejectCrossOriginBrowserPost(
 ): Response | null {
   const origin = req.headers.get("origin")?.trim()
   if (!origin) {
-    if (
-      process.env.NODE_ENV === "production" &&
-      process.env.ALLOW_SOLVE_WITHOUT_ORIGIN !== "1"
-    ) {
-      return respond({ error: "Invalid request" }, { status: 403 })
-    }
     return null
   }
 
@@ -55,6 +49,24 @@ export function rejectCrossOriginBrowserPost(
   const requestHost = canonicalRequestHost(hostHeader, isHttps)
   const normalizedOriginHost = canonicalRequestHost(originHost, isHttps)
   if (normalizedOriginHost.toLowerCase() !== requestHost.toLowerCase()) {
+    return respond({ error: "Invalid request" }, { status: 403 })
+  }
+  return null
+}
+
+/**
+ * Reject POSTs without `Origin` in production (after rate-limit charge).
+ * Set `ALLOW_SOLVE_WITHOUT_ORIGIN=1` for non-browser integrations / health checks.
+ */
+export function rejectProductionPostWithoutOrigin(
+  req: Request,
+  respond: (body: unknown, init?: ResponseInit) => Response,
+): Response | null {
+  if (req.headers.get("origin")?.trim()) return null
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.ALLOW_SOLVE_WITHOUT_ORIGIN !== "1"
+  ) {
     return respond({ error: "Invalid request" }, { status: 403 })
   }
   return null

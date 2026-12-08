@@ -26,7 +26,10 @@ import {
   refundRateLimit,
 } from "@/lib/rate-limit"
 import { readRequestBodyWithLimit } from "@/lib/read-body-limit"
-import { rejectCrossOriginBrowserPost } from "@/lib/browser-origin-guard"
+import {
+  rejectCrossOriginBrowserPost,
+  rejectProductionPostWithoutOrigin,
+} from "@/lib/browser-origin-guard"
 
 export const maxDuration = 60
 
@@ -140,6 +143,9 @@ export async function POST(req: Request) {
       },
     )
   }
+
+  const noOrigin = rejectProductionPostWithoutOrigin(req, privateJson)
+  if (noOrigin) return noOrigin
 
   let quotaRefunded = false
   const refundQuotaOnce = () => {
