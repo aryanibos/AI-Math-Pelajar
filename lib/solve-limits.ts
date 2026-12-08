@@ -246,6 +246,16 @@ export function dataUrlHasBase64Payload(url: string): boolean {
   return /;base64,/i.test(url)
 }
 
+/**
+ * Loose refund gate: true only when validation may reach image decode
+ * (strict data-URL shape, size cap, magic-byte sniff + base64 sample).
+ */
+export function filePartUrlMayReachImageDecode(url: string): boolean {
+  if (!DATA_URL_IMAGE_RE.test(url)) return false
+  if (estimateDataUrlBytes(url) > MAX_IMAGE_BYTES) return false
+  return imageDataUrlPassesPreDecodeChecks(url)
+}
+
 /** Declared image MIME from a `data:image/...;base64,` URL (`;base64,` case-insensitive). */
 export function parseImageDataUrlDeclaredMime(dataUrl: string): string | null {
   const match = dataUrl.match(/^data:(image\/[^;]+);base64,/i)

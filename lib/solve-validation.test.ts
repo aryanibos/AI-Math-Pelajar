@@ -62,7 +62,7 @@ describe("requestLooselyHasFilePart", () => {
           },
         ],
       }),
-      true,
+      false,
     )
     assert.equal(
       requestLooselyHasFilePart({
@@ -75,6 +75,26 @@ describe("requestLooselyHasFilePart", () => {
                 type: "file",
                 mediaType: "image/png",
                 url: "data:image/png;BASE64,AAAA",
+              },
+            ],
+          },
+        ],
+      }),
+      false,
+    )
+    const prefix = buildContextPrefix("SD")
+    const imageText = `${prefix}${IMAGE_SOLVE_PROMPT}`
+    assert.equal(
+      requestLooselyHasFilePart({
+        messages: [
+          {
+            role: "user",
+            parts: [
+              { type: "text", text: imageText },
+              {
+                type: "file",
+                mediaType: "image/png",
+                url: MIN_PNG_DATA_URL,
               },
             ],
           },
