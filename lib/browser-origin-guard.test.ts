@@ -73,6 +73,16 @@ describe("rejectCrossOriginBrowserPost", () => {
     assert.equal(res.status, 403)
   })
 
+  it("rejects whitespace-only Origin before rate-limit (no missing-Origin path)", () => {
+    const req = post("https://app.example/api/solve", {
+      Origin: "   ",
+      Host: "app.example",
+    })
+    const res = rejectCrossOriginBrowserPost(req, jsonResponder)
+    assert.ok(res)
+    assert.equal(res.status, 403)
+  })
+
   it("normalizes default HTTPS port on Host", () => {
     const req = post("https://app.example/api/solve", {
       Origin: "https://app.example",

@@ -18,7 +18,12 @@ export function rejectCrossOriginBrowserPost(
   req: Request,
   respond: (body: unknown, init?: ResponseInit) => Response,
 ): Response | null {
-  const origin = req.headers.get("origin")?.trim()
+  const originHeader = req.headers.get("origin")
+  // Present but empty/whitespace — invalid client header; reject before rate-limit (no quota charge).
+  if (originHeader !== null && !originHeader.trim()) {
+    return respond({ error: "Invalid request" }, { status: 403 })
+  }
+  const origin = originHeader?.trim()
   if (!origin) {
     return null
   }
