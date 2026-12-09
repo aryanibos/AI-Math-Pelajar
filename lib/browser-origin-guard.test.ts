@@ -120,6 +120,17 @@ describe("rejectCrossOriginBrowserPost", () => {
     assert.equal(rejectCrossOriginBrowserPost(req, jsonResponder), null)
   })
 
+  it("ignores spoofable x-forwarded-proto when proxy headers are not trusted", () => {
+    const req = post("https://app.example/api/solve", {
+      Origin: "http://app.example",
+      Host: "app.example",
+      "x-forwarded-proto": "http",
+    })
+    const res = rejectCrossOriginBrowserPost(req, jsonResponder)
+    assert.ok(res)
+    assert.equal(res.status, 403)
+  })
+
   it("ignores spoofable x-forwarded-host when not on Vercel", () => {
     const req = post("https://app.example/api/solve", {
       Origin: "https://app.example",
@@ -160,6 +171,7 @@ describe("rejectCrossOriginBrowserPost", () => {
   })
 
   it("honors x-forwarded-proto https when request URL is http (TLS termination)", () => {
+    process.env.TRUST_PROXY_HEADERS = "1"
     const req = post("http://app.example/api/solve", {
       Origin: "https://app.example",
       Host: "app.example",
@@ -169,6 +181,7 @@ describe("rejectCrossOriginBrowserPost", () => {
   })
 
   it("rejects http Origin when x-forwarded-proto is https", () => {
+    process.env.TRUST_PROXY_HEADERS = "1"
     const req = post("http://127.0.0.1/api/solve", {
       Origin: "http://app.example",
       Host: "app.example",

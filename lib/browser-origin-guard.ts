@@ -27,12 +27,16 @@ export function parseBrowserOriginHeader(originHeader: string | null): URL | nul
 
 /** Request scheme for Origin matching (HTTPS deployments must not accept `http:` Origins). */
 function getRequestScheme(req: Request): "http" | "https" | null {
-  const forwarded = req.headers
-    .get("x-forwarded-proto")
-    ?.split(",")[0]
-    ?.trim()
-    .toLowerCase()
-  if (forwarded === "https" || forwarded === "http") return forwarded
+  const trustProxy =
+    process.env.VERCEL === "1" || process.env.TRUST_PROXY_HEADERS === "1"
+  if (trustProxy) {
+    const forwarded = req.headers
+      .get("x-forwarded-proto")
+      ?.split(",")[0]
+      ?.trim()
+      .toLowerCase()
+    if (forwarded === "https" || forwarded === "http") return forwarded
+  }
   try {
     const protocol = new URL(req.url).protocol
     if (protocol === "https:") return "https"
