@@ -2,6 +2,7 @@ import { describe, it, beforeEach, afterEach } from "node:test"
 import assert from "node:assert/strict"
 import {
   rejectCrossOriginBrowserPost,
+  rejectPostWithNonJsonContentType,
   rejectProductionPostWithoutOrigin,
 } from "./browser-origin-guard.ts"
 
@@ -15,6 +16,31 @@ function post(
 ): Request {
   return new Request(url, { method: "POST", headers })
 }
+
+describe("rejectPostWithNonJsonContentType", () => {
+  it("allows application/json and charset variant", () => {
+    for (const ct of ["application/json", "application/json; charset=utf-8"]) {
+      const req = post("https://app.example/api/solve", {
+        "Content-Type": ct,
+      })
+      assert.equal(rejectPostWithNonJsonContentType(req, jsonResponder), null)
+    }
+  })
+
+  it("allows missing Content-Type", () => {
+    const req = post("https://app.example/api/solve", {})
+    assert.equal(rejectPostWithNonJsonContentType(req, jsonResponder), null)
+  })
+
+  it("rejects non-JSON Content-Type before rate-limit", () => {
+    const req = post("https://app.example/api/solve", {
+      "Content-Type": "text/plain",
+    })
+    const res = rejectPostWithNonJsonContentType(req, jsonResponder)
+    assert.ok(res)
+    assert.equal(res.status, 415)
+  })
+})
 
 describe("rejectCrossOriginBrowserPost", () => {
   const env = process.env

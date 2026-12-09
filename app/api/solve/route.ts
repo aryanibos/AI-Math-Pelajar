@@ -28,6 +28,7 @@ import {
 import { readRequestBodyWithLimit } from "@/lib/read-body-limit"
 import {
   rejectCrossOriginBrowserPost,
+  rejectPostWithNonJsonContentType,
   rejectProductionPostWithoutOrigin,
 } from "@/lib/browser-origin-guard"
 
@@ -122,6 +123,9 @@ PENYESUAIAN TINGKAT:
 export async function POST(req: Request) {
   const crossOrigin = rejectCrossOriginBrowserPost(req, privateJson)
   if (crossOrigin) return crossOrigin
+
+  const nonJson = rejectPostWithNonJsonContentType(req, privateJson)
+  if (nonJson) return nonJson
 
   const rateKey = getRateLimitKey(req)
   const rateLimit = getRateLimitForKey(rateKey)

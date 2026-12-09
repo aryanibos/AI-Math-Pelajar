@@ -59,6 +59,23 @@ function canonicalRequestHost(hostHeader: string, isHttps: boolean): string {
 }
 
 /**
+ * Reject POSTs whose Content-Type is present but not JSON (before rate-limiting).
+ * Missing Content-Type is allowed so legacy clients are not broken.
+ */
+export function rejectPostWithNonJsonContentType(
+  req: Request,
+  respond: (body: unknown, init?: ResponseInit) => Response,
+): Response | null {
+  const raw = req.headers.get("content-type")
+  if (raw === null) return null
+  const mediaType = raw.split(";", 1)[0]?.trim().toLowerCase()
+  if (!mediaType || mediaType !== "application/json") {
+    return respond({ error: "Invalid request" }, { status: 415 })
+  }
+  return null
+}
+
+/**
  * Reject browser cross-origin POSTs before rate-limiting (no quota charge).
  * When `Origin` is absent, returns null — use `rejectProductionPostWithoutOrigin`
  * after rate-limiting so missing-Origin spam cannot bypass the hourly cap.
