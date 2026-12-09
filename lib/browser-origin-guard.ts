@@ -58,6 +58,30 @@ function canonicalRequestHost(hostHeader: string, isHttps: boolean): string {
   }
 }
 
+/** `application/json` only; optional charset must be UTF-8 (bodies are decoded as UTF-8). */
+function contentTypeAllowsJsonBody(raw: string): boolean {
+  const segments = raw.split(";").map((s) => s.trim()).filter(Boolean)
+  if (segments.length === 0) return false
+  const mediaType = segments[0]!.toLowerCase()
+  if (mediaType !== "application/json") return false
+  for (const param of segments.slice(1)) {
+    const eq = param.indexOf("=")
+    if (eq === -1) continue
+    const name = param.slice(0, eq).trim().toLowerCase()
+    if (name !== "charset") continue
+    let charset = param.slice(eq + 1).trim()
+    if (
+      (charset.startsWith('"') && charset.endsWith('"')) ||
+      (charset.startsWith("'") && charset.endsWith("'"))
+    ) {
+      charset = charset.slice(1, -1).trim()
+    }
+    const normalized = charset.toLowerCase().replace(/[_-]/g, "")
+    if (normalized !== "utf8") return false
+  }
+  return true
+}
+
 /**
  * Reject POSTs whose Content-Type is present but not JSON (before rate-limiting).
  * Missing Content-Type is allowed so legacy clients are not broken.
@@ -68,8 +92,7 @@ export function rejectPostWithNonJsonContentType(
 ): Response | null {
   const raw = req.headers.get("content-type")
   if (raw === null) return null
-  const mediaType = raw.split(";", 1)[0]?.trim().toLowerCase()
-  if (!mediaType || mediaType !== "application/json") {
+  if (!contentTypeAllowsJsonBody(raw)) {
     return respond({ error: "Invalid request" }, { status: 415 })
   }
   return null

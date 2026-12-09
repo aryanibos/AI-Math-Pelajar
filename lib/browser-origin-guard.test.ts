@@ -19,7 +19,13 @@ function post(
 
 describe("rejectPostWithNonJsonContentType", () => {
   it("allows application/json and charset variant", () => {
-    for (const ct of ["application/json", "application/json; charset=utf-8"]) {
+    for (const ct of [
+      "application/json",
+      "application/json; charset=utf-8",
+      "application/json;charset=utf-8",
+      'application/json; charset="utf-8"',
+      "application/json; Charset=UTF-8",
+    ]) {
       const req = post("https://app.example/api/solve", {
         "Content-Type": ct,
       })
@@ -35,6 +41,15 @@ describe("rejectPostWithNonJsonContentType", () => {
   it("rejects non-JSON Content-Type before rate-limit", () => {
     const req = post("https://app.example/api/solve", {
       "Content-Type": "text/plain",
+    })
+    const res = rejectPostWithNonJsonContentType(req, jsonResponder)
+    assert.ok(res)
+    assert.equal(res.status, 415)
+  })
+
+  it("rejects application/json with non-UTF-8 charset before rate-limit", () => {
+    const req = post("https://app.example/api/solve", {
+      "Content-Type": "application/json; charset=utf-16",
     })
     const res = rejectPostWithNonJsonContentType(req, jsonResponder)
     assert.ok(res)
