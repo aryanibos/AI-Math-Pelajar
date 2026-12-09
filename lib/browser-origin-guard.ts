@@ -3,6 +3,28 @@ import {
   textHasVisibleContent,
 } from "./education-level"
 
+/**
+ * Parse a browser `Origin` header into an http(s) URL, or null when absent/invalid.
+ * Strips invisible chars and rejects non-http(s) schemes (e.g. opaque `null` sentinel).
+ */
+export function parseBrowserOriginHeader(originHeader: string | null): URL | null {
+  if (originHeader === null) return null
+  if (!textHasVisibleContent(originHeader)) return null
+  const origin = stripInvisibleChars(originHeader).trim()
+  if (!origin) return null
+  let originUrl: URL
+  try {
+    originUrl = new URL(origin)
+  } catch {
+    return null
+  }
+  if (originUrl.protocol !== "https:" && originUrl.protocol !== "http:") {
+    return null
+  }
+  if (!originUrl.host) return null
+  return originUrl
+}
+
 /** Strip default ports so `Host: app.example:443` matches `Origin: https://app.example`. */
 function canonicalRequestHost(hostHeader: string, isHttps: boolean): string {
   const trimmed = hostHeader.trim()
@@ -28,19 +50,14 @@ export function rejectCrossOriginBrowserPost(
   if (originHeader !== null && !textHasVisibleContent(originHeader)) {
     return respond({ error: "Invalid request" }, { status: 403 })
   }
-  const origin = originHeader
-    ? stripInvisibleChars(originHeader).trim()
-    : ""
-  if (!origin) {
+  const originUrl = parseBrowserOriginHeader(originHeader)
+  if (originHeader !== null && originUrl === null) {
+    return respond({ error: "Invalid request" }, { status: 403 })
+  }
+  if (!originUrl) {
     return null
   }
 
-  let originUrl: URL
-  try {
-    originUrl = new URL(origin)
-  } catch {
-    return respond({ error: "Invalid request" }, { status: 403 })
-  }
   const originHost = originUrl.host
 
   // Only Vercel sets x-forwarded-host at the edge; on self-host it is client-spoofable
@@ -74,12 +91,7 @@ export function rejectProductionPostWithoutOrigin(
   req: Request,
   respond: (body: unknown, init?: ResponseInit) => Response,
 ): Response | null {
-  const originHeader = req.headers.get("origin")
-  if (
-    originHeader !== null &&
-    textHasVisibleContent(originHeader) &&
-    stripInvisibleChars(originHeader).trim()
-  ) {
+  if (parseBrowserOriginHeader(req.headers.get("origin"))) {
     return null
   }
   if (

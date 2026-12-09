@@ -83,6 +83,19 @@ describe("rejectCrossOriginBrowserPost", () => {
     assert.equal(res.status, 403)
   })
 
+  it("rejects opaque sentinel Origin values before rate-limit", () => {
+    process.env.NODE_ENV = "production"
+    for (const origin of ["null", "not-a-url", "https://"]) {
+      const req = post("https://app.example/api/solve", {
+        Origin: origin,
+        Host: "app.example",
+      })
+      const res = rejectCrossOriginBrowserPost(req, jsonResponder)
+      assert.ok(res, `expected rejection for Origin: ${origin}`)
+      assert.equal(res.status, 403)
+    }
+  })
+
   it("rejects invisible-only Origin (e.g. U+200B) before rate-limit", () => {
     // Node's Request rejects non-ByteString header values — simulate undici edge cases.
     const req = {
@@ -183,5 +196,16 @@ describe("rejectProductionPostWithoutOrigin", () => {
       Host: "app.example",
     })
     assert.equal(rejectProductionPostWithoutOrigin(req, jsonResponder), null)
+  })
+
+  it("does not treat opaque sentinel Origin as satisfying production Origin requirement", () => {
+    process.env.NODE_ENV = "production"
+    const req = post("https://app.example/api/solve", {
+      Origin: "null",
+      Host: "app.example",
+    })
+    const res = rejectProductionPostWithoutOrigin(req, jsonResponder)
+    assert.ok(res)
+    assert.equal(res.status, 403)
   })
 })
