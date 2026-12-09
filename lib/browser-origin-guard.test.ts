@@ -148,6 +148,44 @@ describe("rejectCrossOriginBrowserPost", () => {
     })
     assert.equal(rejectCrossOriginBrowserPost(req, jsonResponder), null)
   })
+
+  it("rejects http Origin on https request URL", () => {
+    const req = post("https://app.example/api/solve", {
+      Origin: "http://app.example",
+      Host: "app.example",
+    })
+    const res = rejectCrossOriginBrowserPost(req, jsonResponder)
+    assert.ok(res)
+    assert.equal(res.status, 403)
+  })
+
+  it("honors x-forwarded-proto https when request URL is http (TLS termination)", () => {
+    const req = post("http://app.example/api/solve", {
+      Origin: "https://app.example",
+      Host: "app.example",
+      "x-forwarded-proto": "https",
+    })
+    assert.equal(rejectCrossOriginBrowserPost(req, jsonResponder), null)
+  })
+
+  it("rejects http Origin when x-forwarded-proto is https", () => {
+    const req = post("http://127.0.0.1/api/solve", {
+      Origin: "http://app.example",
+      Host: "app.example",
+      "x-forwarded-proto": "https",
+    })
+    const res = rejectCrossOriginBrowserPost(req, jsonResponder)
+    assert.ok(res)
+    assert.equal(res.status, 403)
+  })
+
+  it("normalizes trailing dot on Host vs Origin host", () => {
+    const req = post("https://app.example/api/solve", {
+      Origin: "https://app.example",
+      Host: "app.example.",
+    })
+    assert.equal(rejectCrossOriginBrowserPost(req, jsonResponder), null)
+  })
 })
 
 describe("rejectProductionPostWithoutOrigin", () => {

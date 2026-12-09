@@ -25,6 +25,24 @@ export function parseBrowserOriginHeader(originHeader: string | null): URL | nul
   return originUrl
 }
 
+/** Request scheme for Origin matching (HTTPS deployments must not accept `http:` Origins). */
+function getRequestScheme(req: Request): "http" | "https" | null {
+  const forwarded = req.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim()
+    .toLowerCase()
+  if (forwarded === "https" || forwarded === "http") return forwarded
+  try {
+    const protocol = new URL(req.url).protocol
+    if (protocol === "https:") return "https"
+    if (protocol === "http:") return "http"
+  } catch {
+    // ignore
+  }
+  return null
+}
+
 /** Strip default ports so `Host: app.example:443` matches `Origin: https://app.example`. */
 function canonicalRequestHost(hostHeader: string, isHttps: boolean): string {
   const trimmed = hostHeader.trim()
@@ -58,6 +76,14 @@ export function rejectCrossOriginBrowserPost(
     return null
   }
 
+  const requestScheme = getRequestScheme(req)
+  if (
+    requestScheme &&
+    originUrl.protocol !== `${requestScheme}:`
+  ) {
+    return respond({ error: "Invalid request" }, { status: 403 })
+  }
+
   const originHost = originUrl.host
 
   // Only Vercel sets x-forwarded-host at the edge; on self-host it is client-spoofable
@@ -76,8 +102,14 @@ export function rejectCrossOriginBrowserPost(
 
   const isHttps = originUrl.protocol === "https:"
   const requestHost = canonicalRequestHost(hostHeader, isHttps)
-  const normalizedOriginHost = canonicalRequestHost(originHost, isHttps)
-  if (normalizedOriginHost.toLowerCase() !== requestHost.toLowerCase()) {
+  const stripTrailingDot = (host: string) => {
+    const lower = host.toLowerCase()
+    return lower.endsWith(".") && lower.length > 1 ? lower.slice(0, -1) : lower
+  }
+  const normalizedOriginHost = stripTrailingDot(
+    canonicalRequestHost(originHost, isHttps),
+  )
+  if (normalizedOriginHost !== stripTrailingDot(requestHost)) {
     return respond({ error: "Invalid request" }, { status: 403 })
   }
   return null
