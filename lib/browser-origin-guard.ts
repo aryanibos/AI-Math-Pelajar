@@ -30,11 +30,10 @@ function getRequestScheme(req: Request): "http" | "https" | null {
   const trustProxy =
     process.env.VERCEL === "1" || process.env.TRUST_PROXY_HEADERS === "1"
   if (trustProxy) {
-    const forwarded = req.headers
-      .get("x-forwarded-proto")
-      ?.split(",")[0]
-      ?.trim()
-      .toLowerCase()
+    const forwardedRaw = req.headers.get("x-forwarded-proto")?.split(",")[0]
+    const forwarded = forwardedRaw
+      ? stripInvisibleChars(forwardedRaw).trim().toLowerCase()
+      : undefined
     if (forwarded === "https" || forwarded === "http") return forwarded
   }
   try {
@@ -70,12 +69,12 @@ function contentTypeAllowsJsonBody(raw: string): boolean {
     if (eq === -1) continue
     const name = cleaned.slice(0, eq).trim().toLowerCase()
     if (name !== "charset") continue
-    let charset = cleaned.slice(eq + 1).trim()
+    let charset = stripInvisibleChars(cleaned.slice(eq + 1)).trim()
     if (
       (charset.startsWith('"') && charset.endsWith('"')) ||
       (charset.startsWith("'") && charset.endsWith("'"))
     ) {
-      charset = charset.slice(1, -1).trim()
+      charset = stripInvisibleChars(charset.slice(1, -1)).trim()
     }
     const normalized = charset.toLowerCase().replace(/[_-]/g, "")
     if (normalized !== "utf8") return false

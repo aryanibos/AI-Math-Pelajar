@@ -77,6 +77,20 @@ describe("rejectPostWithNonJsonContentType", () => {
     assert.equal(res.status, 415)
   })
 
+  it("allows UTF-8 charset when zero-width chars pad only the charset value", () => {
+    const req = {
+      headers: {
+        get(name: string) {
+          if (name === "content-type") {
+            return "application/json; charset=utf-8\u200b"
+          }
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(rejectPostWithNonJsonContentType(req, jsonResponder), null)
+  })
+
   it("rejects non-UTF-8 charset when zero-width chars pad the charset param name", () => {
     const req = {
       headers: {
@@ -246,6 +260,23 @@ describe("rejectCrossOriginBrowserPost", () => {
     const res = rejectCrossOriginBrowserPost(req, jsonResponder)
     assert.ok(res)
     assert.equal(res.status, 403)
+  })
+
+  it("honors x-forwarded-proto https when zero-width chars pad the value (TLS termination)", () => {
+    process.env.TRUST_PROXY_HEADERS = "1"
+    const req = {
+      url: "http://app.example/api/solve",
+      headers: {
+        get(name: string) {
+          const lower = name.toLowerCase()
+          if (lower === "origin") return "https://app.example"
+          if (lower === "host") return "app.example"
+          if (lower === "x-forwarded-proto") return "https\u200b"
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(rejectCrossOriginBrowserPost(req, jsonResponder), null)
   })
 
   it("honors x-forwarded-proto https when request URL is http (TLS termination)", () => {
