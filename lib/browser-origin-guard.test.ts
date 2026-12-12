@@ -47,6 +47,18 @@ describe("rejectPostWithNonJsonContentType", () => {
     }
   })
 
+  it("allows invisible-only Content-Type (same as missing)", () => {
+    const req = {
+      headers: {
+        get(name: string) {
+          if (name === "content-type") return "\u200B\uFEFF"
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(rejectPostWithNonJsonContentType(req, jsonResponder), null)
+  })
+
   it("rejects non-JSON Content-Type before rate-limit", () => {
     const req = post("https://app.example/api/solve", {
       "Content-Type": "text/plain",
