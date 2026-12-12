@@ -120,7 +120,7 @@ function normalizeClientIp(raw: string): string {
 
 function firstIpFromForwardedHeader(raw: string | null | undefined): string | null {
   if (raw == null) return null
-  const trimmed = raw.trim()
+  const trimmed = stripInvisibleChars(raw).trim()
   if (!trimmed) return null
   const first = trimmed.split(",")[0]?.trim()
   if (!first) return null

@@ -18,6 +18,7 @@ import {
   RATE_LIMIT_WINDOW_MS,
   getJsonPreParseRejectReason,
   parseContentLengthHeader,
+  requestBodyTextIsEmpty,
   stripUtf8Bom,
 } from "@/lib/solve-limits"
 import {
@@ -216,7 +217,7 @@ export async function POST(req: Request) {
     return privateJson({ error: "Unable to read request body." }, { status: 400 })
   }
 
-  if (!raw.text) {
+  if (requestBodyTextIsEmpty(raw.text)) {
     const aborted = clientAbortedResponse(req, refundQuotaOnce)
     if (aborted) return aborted
     refundQuotaOnce()
@@ -227,13 +228,6 @@ export async function POST(req: Request) {
 
   const abortedAfterRead = clientAbortedResponse(req, refundQuotaOnce)
   if (abortedAfterRead) return abortedAfterRead
-
-  if (!jsonText.trim()) {
-    const aborted = clientAbortedResponse(req, refundQuotaOnce)
-    if (aborted) return aborted
-    refundQuotaOnce()
-    return privateJson({ error: "Empty request body" }, { status: 400 })
-  }
 
   const jsonRejectReason = getJsonPreParseRejectReason(
     jsonText,

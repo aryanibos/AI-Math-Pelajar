@@ -174,6 +174,19 @@ describe("getClientIp", () => {
     assert.equal(getClientIp(req), null)
   })
 
+  it("returns null when x-forwarded-for header value is invisible-only", () => {
+    process.env.TRUST_PROXY_HEADERS = "1"
+    const req = {
+      headers: {
+        get(name: string) {
+          if (name === "x-forwarded-for") return "\u200B\uFEFF"
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(getClientIp(req), null)
+  })
+
   it("returns null when x-real-ip is invisible-only", () => {
     process.env.TRUST_PROXY_HEADERS = "1"
     const req = {

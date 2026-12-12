@@ -7,6 +7,7 @@ import {
   parseImageDataUrlDeclaredMime,
   estimateSolveRequestBodyBytes,
   normalizeImageMime,
+  requestBodyTextIsEmpty,
 } from "./solve-limits.ts"
 
 const MIN_PNG_DATA_URL =
@@ -71,6 +72,20 @@ describe("parseRateLimitReasonHeader", () => {
     assert.equal(parseRateLimitReasonHeader("   "), undefined)
     assert.equal(parseRateLimitReasonHeader("\u200B\uFEFF"), undefined)
     assert.equal(parseRateLimitReasonHeader("unknown"), undefined)
+  })
+})
+
+describe("requestBodyTextIsEmpty", () => {
+  it("treats blank and invisible-only bodies as empty", () => {
+    assert.equal(requestBodyTextIsEmpty(""), true)
+    assert.equal(requestBodyTextIsEmpty("   \t\n"), true)
+    assert.equal(requestBodyTextIsEmpty("\u200B\uFEFF"), true)
+    assert.equal(requestBodyTextIsEmpty("\uFEFF\u200B"), true)
+  })
+
+  it("returns false when visible JSON is present", () => {
+    assert.equal(requestBodyTextIsEmpty('{"messages":[]}'), false)
+    assert.equal(requestBodyTextIsEmpty("\uFEFF{}"), false)
   })
 })
 

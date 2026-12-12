@@ -1,4 +1,7 @@
-import { stripInvisibleChars } from "./education-level"
+import {
+  stripInvisibleChars,
+  textHasVisibleContent,
+} from "./education-level"
 
 /** Vercel/serverless hard request-body cap (4.5 MB). */
 const PLATFORM_MAX_BODY_BYTES = Math.floor(4.5 * 1024 * 1024)
@@ -77,6 +80,11 @@ export function isAllowedImageMime(mime: string): boolean {
 /** Strip a leading UTF-8 BOM so `JSON.parse` accepts otherwise valid JSON bodies. */
 export function stripUtf8Bom(raw: string): string {
   return raw.length > 0 && raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw
+}
+
+/** True when the decoded body has no visible content (whitespace / invisibles / BOM only). */
+export function requestBodyTextIsEmpty(raw: string): boolean {
+  return !textHasVisibleContent(stripUtf8Bom(raw))
 }
 
 /** Read at most `maxChars` from a failed fetch response and cancel any unread body. */
