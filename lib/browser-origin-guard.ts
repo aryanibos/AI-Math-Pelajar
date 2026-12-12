@@ -46,9 +46,16 @@ function getRequestScheme(req: Request): "http" | "https" | null {
   return null
 }
 
+/** Host / XFH after stripping bypass invisibles; empty → undefined (fallback to next source). */
+function visibleHostHeader(raw: string | undefined | null): string | undefined {
+  if (raw == null) return undefined
+  const cleaned = stripInvisibleChars(raw).trim()
+  return cleaned || undefined
+}
+
 /** Strip default ports so `Host: app.example:443` matches `Origin: https://app.example`. */
 function canonicalRequestHost(hostHeader: string, isHttps: boolean): string {
-  const trimmed = hostHeader.trim()
+  const trimmed = stripInvisibleChars(hostHeader).trim()
   if (!trimmed) return ""
   try {
     return new URL(`${isHttps ? "https" : "http"}://${trimmed}`).host
@@ -136,11 +143,11 @@ export function rejectCrossOriginBrowserPost(
   // even when TRUST_PROXY_HEADERS enables trusted XFF/X-Real-IP for rate limits.
   const forwardedHostRaw =
     process.env.VERCEL === "1"
-      ? req.headers.get("x-forwarded-host")?.split(",")[0]?.trim()
+      ? req.headers.get("x-forwarded-host")?.split(",")[0]
       : undefined
-  // Empty XFH segment must not block fallback to `Host` (?? only skips null/undefined).
-  const forwardedHost = forwardedHostRaw ? forwardedHostRaw : undefined
-  const hostHeader = forwardedHost ?? req.headers.get("host")?.trim()
+  const hostHeader =
+    visibleHostHeader(forwardedHostRaw) ??
+    visibleHostHeader(req.headers.get("host"))
   // Browsers send Host on same-origin POSTs; Origin without Host cannot be verified.
   if (!hostHeader) {
     return respond({ error: "Invalid request" }, { status: 403 })

@@ -242,6 +242,39 @@ describe("rejectCrossOriginBrowserPost", () => {
     assert.equal(rejectCrossOriginBrowserPost(req, jsonResponder), null)
   })
 
+  it("falls back to Host when x-forwarded-host is invisible-only on Vercel", () => {
+    process.env.VERCEL = "1"
+    const req = {
+      headers: {
+        get(name: string) {
+          const lower = name.toLowerCase()
+          if (lower === "origin") return "https://app.example"
+          if (lower === "host") return "app.example"
+          if (lower === "x-forwarded-host") return "\u200B"
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(rejectCrossOriginBrowserPost(req, jsonResponder), null)
+  })
+
+  it("matches Origin when x-forwarded-host pads host with zero-width on Vercel", () => {
+    process.env.VERCEL = "1"
+    const req = {
+      url: "https://app.example/api/solve",
+      headers: {
+        get(name: string) {
+          const lower = name.toLowerCase()
+          if (lower === "origin") return "https://app.example"
+          if (lower === "host") return "wrong.internal"
+          if (lower === "x-forwarded-host") return "app.example\u200b"
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(rejectCrossOriginBrowserPost(req, jsonResponder), null)
+  })
+
   it("uses x-forwarded-host on Vercel when present", () => {
     process.env.VERCEL = "1"
     const req = post("https://app.example/api/solve", {
