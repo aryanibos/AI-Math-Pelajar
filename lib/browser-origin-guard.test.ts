@@ -64,6 +64,22 @@ describe("rejectPostWithNonJsonContentType", () => {
     assert.ok(res)
     assert.equal(res.status, 415)
   })
+
+  it("rejects non-UTF-8 charset when zero-width chars pad the charset param name", () => {
+    const req = {
+      headers: {
+        get(name: string) {
+          if (name === "content-type") {
+            return "application/json; c\u200bharset=utf-16"
+          }
+          return null
+        },
+      },
+    } as unknown as Request
+    const res = rejectPostWithNonJsonContentType(req, jsonResponder)
+    assert.ok(res)
+    assert.equal(res.status, 415)
+  })
 })
 
 describe("rejectCrossOriginBrowserPost", () => {

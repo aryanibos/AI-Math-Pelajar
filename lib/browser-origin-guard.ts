@@ -62,14 +62,15 @@ function canonicalRequestHost(hostHeader: string, isHttps: boolean): string {
 function contentTypeAllowsJsonBody(raw: string): boolean {
   const segments = raw.split(";").map((s) => s.trim()).filter(Boolean)
   if (segments.length === 0) return false
-  const mediaType = segments[0]!.toLowerCase()
+  const mediaType = stripInvisibleChars(segments[0]!).trim().toLowerCase()
   if (mediaType !== "application/json") return false
   for (const param of segments.slice(1)) {
-    const eq = param.indexOf("=")
+    const cleaned = stripInvisibleChars(param)
+    const eq = cleaned.indexOf("=")
     if (eq === -1) continue
-    const name = param.slice(0, eq).trim().toLowerCase()
+    const name = cleaned.slice(0, eq).trim().toLowerCase()
     if (name !== "charset") continue
-    let charset = param.slice(eq + 1).trim()
+    let charset = cleaned.slice(eq + 1).trim()
     if (
       (charset.startsWith('"') && charset.endsWith('"')) ||
       (charset.startsWith("'") && charset.endsWith("'"))
