@@ -91,7 +91,8 @@ export function rejectPostWithNonJsonContentType(
   respond: (body: unknown, init?: ResponseInit) => Response,
 ): Response | null {
   const raw = req.headers.get("content-type")
-  if (raw === null) return null
+  // Treat absent or blank Content-Type like a missing header (legacy clients).
+  if (raw === null || raw.trim() === "") return null
   if (!contentTypeAllowsJsonBody(raw)) {
     return respond({ error: "Invalid request" }, { status: 415 })
   }

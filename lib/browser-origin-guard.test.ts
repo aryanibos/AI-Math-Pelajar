@@ -38,6 +38,15 @@ describe("rejectPostWithNonJsonContentType", () => {
     assert.equal(rejectPostWithNonJsonContentType(req, jsonResponder), null)
   })
 
+  it("allows blank Content-Type (same as missing)", () => {
+    for (const ct of ["", "   ", "\t"]) {
+      const req = post("https://app.example/api/solve", {
+        "Content-Type": ct,
+      })
+      assert.equal(rejectPostWithNonJsonContentType(req, jsonResponder), null)
+    }
+  })
+
   it("rejects non-JSON Content-Type before rate-limit", () => {
     const req = post("https://app.example/api/solve", {
       "Content-Type": "text/plain",
