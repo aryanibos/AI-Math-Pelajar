@@ -160,6 +160,32 @@ describe("getClientIp", () => {
     assert.equal(getClientIp(req), "203.0.113.7")
     assert.equal(getRateLimitKey(req), "solve:203.0.113.7")
   })
+
+  it("returns null when forwarded IP is invisible-only (not empty string)", () => {
+    process.env.VERCEL = "1"
+    const req = {
+      headers: {
+        get(name: string) {
+          if (name === "x-vercel-forwarded-for") return "\u200B\uFEFF"
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(getClientIp(req), null)
+  })
+
+  it("returns null when x-real-ip is invisible-only", () => {
+    process.env.TRUST_PROXY_HEADERS = "1"
+    const req = {
+      headers: {
+        get(name: string) {
+          if (name === "x-real-ip") return "\u200B"
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(getClientIp(req), null)
+  })
 })
 
 describe("getRateLimitForKey", () => {

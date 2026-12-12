@@ -56,6 +56,20 @@ export function parseRetryAfterHeader(header: string | null): number | undefined
   return Math.max(0, Math.ceil((asDate - Date.now()) / 1000))
 }
 
+const RATE_LIMIT_REASON_VALUES = new Set(["rate_limited", "bucket_capacity"])
+
+/** Normalize `X-Rate-Limit-Reason` after stripping bypass invisibles. */
+export function parseRateLimitReasonHeader(
+  header: string | null,
+): "rate_limited" | "bucket_capacity" | undefined {
+  if (header === null) return undefined
+  const cleaned = stripInvisibleChars(header).trim()
+  if (!cleaned) return undefined
+  return RATE_LIMIT_REASON_VALUES.has(cleaned)
+    ? (cleaned as "rate_limited" | "bucket_capacity")
+    : undefined
+}
+
 export function isAllowedImageMime(mime: string): boolean {
   return ALLOWED_IMAGE_MIME_REGEX.test(normalizeImageMime(mime))
 }

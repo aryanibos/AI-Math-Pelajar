@@ -2,6 +2,7 @@ import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import {
   parseContentLengthHeader,
+  parseRateLimitReasonHeader,
   parseRetryAfterHeader,
   parseImageDataUrlDeclaredMime,
   estimateSolveRequestBodyBytes,
@@ -53,6 +54,23 @@ describe("parseRetryAfterHeader", () => {
     assert.equal(parseRetryAfterHeader(null), undefined)
     assert.equal(parseRetryAfterHeader("   "), undefined)
     assert.equal(parseRetryAfterHeader("\u200B\uFEFF"), undefined)
+  })
+})
+
+describe("parseRateLimitReasonHeader", () => {
+  it("parses known reasons after stripping zero-width padding", () => {
+    assert.equal(parseRateLimitReasonHeader("rate_limited\u200b"), "rate_limited")
+    assert.equal(
+      parseRateLimitReasonHeader("\u200bbucket_capacity"),
+      "bucket_capacity",
+    )
+  })
+
+  it("returns undefined for absent, blank, invisible-only, or unknown values", () => {
+    assert.equal(parseRateLimitReasonHeader(null), undefined)
+    assert.equal(parseRateLimitReasonHeader("   "), undefined)
+    assert.equal(parseRateLimitReasonHeader("\u200B\uFEFF"), undefined)
+    assert.equal(parseRateLimitReasonHeader("unknown"), undefined)
   })
 })
 

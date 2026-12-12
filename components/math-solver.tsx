@@ -35,7 +35,7 @@ import {
   stripInvisibleChars,
   textHasVisibleContent,
 } from "@/lib/education-level"
-import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, parseImageDataUrlDeclaredMime, parseRetryAfterHeader, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
+import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, parseImageDataUrlDeclaredMime, parseRateLimitReasonHeader, parseRetryAfterHeader, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
 import { compressCanvasToJpegDataUrl } from "@/lib/compress-image-data-url"
 import { formatChatError, resolveSolveTransportError } from "@/lib/format-chat-error"
 
@@ -99,9 +99,12 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
             if (response.status === 499) {
               throw new Error(JSON.stringify({ error: "Request cancelled." }))
             }
-            const retryAfter = response.headers.get("Retry-After")
-            const retryAfterSec = parseRetryAfterHeader(retryAfter)
-            const rateLimitReason = response.headers.get("X-Rate-Limit-Reason")
+            const retryAfterSec = parseRetryAfterHeader(
+              response.headers.get("Retry-After"),
+            )
+            const rateLimitReason = parseRateLimitReasonHeader(
+              response.headers.get("X-Rate-Limit-Reason"),
+            )
             const transportPayload = (parsed: {
               error?: unknown
               details?: Record<string, string[] | undefined>

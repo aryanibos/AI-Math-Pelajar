@@ -118,6 +118,16 @@ function normalizeClientIp(raw: string): string {
   return ip
 }
 
+function firstIpFromForwardedHeader(raw: string | null | undefined): string | null {
+  if (raw == null) return null
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const first = trimmed.split(",")[0]?.trim()
+  if (!first) return null
+  const ip = normalizeClientIp(first)
+  return ip || null
+}
+
 /** Undo one quota charge on body-read abort (499), body-read timeout (408), transient body-read failures (400), pre-stream abort (499), pre-stream 503, mid-stream client abort, or mid-stream AI errors — not on validation 4xx. Capped at MAX_REFUNDS_PER_WINDOW per key per window. */
 export function refundRateLimit(key: string, windowMs: number): void {
   const now = Date.now()
@@ -155,23 +165,19 @@ export function getClientIp(req: Request): string | null {
 
   // Vercel-only header — do not fall back to x-forwarded-for (client-spoofable).
   if (process.env.VERCEL === "1") {
-    const vercelIp = req.headers.get("x-vercel-forwarded-for")?.trim()
-    if (vercelIp) {
-      const first = vercelIp.split(",")[0]?.trim()
-      return first ? normalizeClientIp(first) : null
-    }
-    return null
+    return firstIpFromForwardedHeader(req.headers.get("x-vercel-forwarded-for"))
   }
 
   // TRUST_PROXY_HEADERS: prefer XFF first hop (proxy-appended), then x-real-ip.
   if (process.env.TRUST_PROXY_HEADERS === "1") {
-    const forwarded = req.headers.get("x-forwarded-for")?.trim()
-    if (forwarded) {
-      const first = forwarded.split(",")[0]?.trim()
-      if (first) return normalizeClientIp(first)
-    }
+    const forwarded = firstIpFromForwardedHeader(
+      req.headers.get("x-forwarded-for"),
+    )
+    if (forwarded) return forwarded
     const realIp = req.headers.get("x-real-ip")?.trim()
-    if (realIp) return normalizeClientIp(realIp)
+    if (!realIp) return null
+    const ip = normalizeClientIp(realIp)
+    return ip || null
   }
 
   return null
