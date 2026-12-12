@@ -134,6 +134,19 @@ describe("getClientIp", () => {
     assert.equal(getClientIp(req), "192.0.2.1")
   })
 
+  it("strips invisible chars inside bracketed IPv6", () => {
+    process.env.TRUST_PROXY_HEADERS = "1"
+    const req = {
+      headers: {
+        get(name: string) {
+          if (name === "x-real-ip") return "[2001:db8::1\u200b]"
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(getClientIp(req), "2001:db8::1")
+  })
+
   it("strips invisible chars from forwarded IP before bucket keying", () => {
     process.env.VERCEL = "1"
     const req = {

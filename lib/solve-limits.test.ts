@@ -1,12 +1,52 @@
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import {
+  parseContentLengthHeader,
   parseImageDataUrlDeclaredMime,
   estimateSolveRequestBodyBytes,
+  normalizeImageMime,
 } from "./solve-limits.ts"
 
 const MIN_PNG_DATA_URL =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+
+describe("parseContentLengthHeader", () => {
+  it("treats absent header as absent", () => {
+    assert.deepEqual(parseContentLengthHeader(null), { kind: "absent" })
+  })
+
+  it("parses digits after stripping zero-width padding", () => {
+    assert.deepEqual(parseContentLengthHeader("42\u200b"), {
+      kind: "valid",
+      length: 42,
+    })
+    assert.deepEqual(parseContentLengthHeader("\u200b42"), {
+      kind: "valid",
+      length: 42,
+    })
+  })
+
+  it("rejects whitespace-only Content-Length (not Number() → 0)", () => {
+    assert.deepEqual(parseContentLengthHeader("   "), { kind: "malformed" })
+    assert.deepEqual(parseContentLengthHeader("\t"), { kind: "malformed" })
+  })
+
+  it("rejects invisible-only Content-Length", () => {
+    assert.deepEqual(parseContentLengthHeader("\u200B\uFEFF"), {
+      kind: "malformed",
+    })
+  })
+
+  it("rejects non-numeric values", () => {
+    assert.deepEqual(parseContentLengthHeader("42abc"), { kind: "malformed" })
+  })
+})
+
+describe("normalizeImageMime", () => {
+  it("strips invisible chars from declared MIME", () => {
+    assert.equal(normalizeImageMime("image/jpeg\u200b"), "image/jpeg")
+  })
+})
 
 describe("parseImageDataUrlDeclaredMime", () => {
   it("parses declared MIME case-insensitively for ;base64,", () => {

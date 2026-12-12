@@ -1,4 +1,7 @@
-import { BODY_READ_TIMEOUT_MS } from "@/lib/solve-limits"
+import {
+  BODY_READ_TIMEOUT_MS,
+  parseContentLengthHeader,
+} from "@/lib/solve-limits"
 
 /**
  * Read a request body up to maxBytes without buffering excess data.
@@ -25,15 +28,18 @@ export async function readRequestBodyWithLimit(
 ): Promise<
   { ok: true; text: string } | { ok: false; reason: BodyReadFailureReason }
 > {
-  const declaredRaw = req.headers.get("content-length")
+  const declaredParsed = parseContentLengthHeader(
+    req.headers.get("content-length"),
+  )
   let declaredLength: number | null = null
-  if (declaredRaw != null) {
-    const declared = Number(declaredRaw)
-    if (!Number.isInteger(declared) || declared < 0) {
-      return { ok: false, reason: "malformed_content_length" }
+  if (declaredParsed.kind === "malformed") {
+    return { ok: false, reason: "malformed_content_length" }
+  }
+  if (declaredParsed.kind === "valid") {
+    if (declaredParsed.length > maxBytes) {
+      return { ok: false, reason: "too_large" }
     }
-    if (declared > maxBytes) return { ok: false, reason: "too_large" }
-    declaredLength = declared
+    declaredLength = declaredParsed.length
   }
 
   const body = req.body

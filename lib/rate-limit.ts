@@ -105,7 +105,7 @@ function normalizeClientIp(raw: string): string {
 
   // Bracketed IPv6: [2001:db8::1] → 2001:db8::1
   if (ip.startsWith("[") && ip.endsWith("]")) {
-    ip = ip.slice(1, -1).trim()
+    ip = stripInvisibleChars(ip.slice(1, -1)).trim()
   }
 
   // IPv4-mapped IPv6: ::ffff:192.0.2.1 → 192.0.2.1

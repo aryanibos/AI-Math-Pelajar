@@ -1,3 +1,5 @@
+import { stripInvisibleChars } from "./education-level"
+
 /** Vercel/serverless hard request-body cap (4.5 MB). */
 const PLATFORM_MAX_BODY_BYTES = Math.floor(4.5 * 1024 * 1024)
 
@@ -22,8 +24,24 @@ export const ALLOWED_IMAGE_MIME_REGEX = /^image\/(jpeg|jpg|png|webp|gif)$/i
 export const ALLOWED_IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/gif"
 
 export function normalizeImageMime(mime: string): string {
-  const base = mime.split(";", 1)[0].trim().toLowerCase()
+  const base = stripInvisibleChars(mime.split(";", 1)[0]!).trim().toLowerCase()
   return base === "image/jpg" ? "image/jpeg" : base
+}
+
+export type ParsedContentLength =
+  | { kind: "absent" }
+  | { kind: "malformed" }
+  | { kind: "valid"; length: number }
+
+/** Parse `Content-Length` after stripping bypass invisibles (not raw `Number(header)`). */
+export function parseContentLengthHeader(raw: string | null): ParsedContentLength {
+  if (raw === null) return { kind: "absent" }
+  const cleaned = stripInvisibleChars(raw).trim()
+  if (!cleaned) return { kind: "malformed" }
+  if (!/^\d+$/.test(cleaned)) return { kind: "malformed" }
+  const length = Number(cleaned)
+  if (!Number.isSafeInteger(length) || length < 0) return { kind: "malformed" }
+  return { kind: "valid", length }
 }
 
 export function isAllowedImageMime(mime: string): boolean {

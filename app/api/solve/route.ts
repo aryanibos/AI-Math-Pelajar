@@ -17,6 +17,7 @@ import {
   MAX_JSON_DEPTH,
   RATE_LIMIT_WINDOW_MS,
   getJsonPreParseRejectReason,
+  parseContentLengthHeader,
   stripUtf8Bom,
 } from "@/lib/solve-limits"
 import {
@@ -70,12 +71,10 @@ function clientAbortedResponse(
 /** Refund pre-parse JSON failures only when the body may have been truncated (not complete bogus JSON). */
 function shouldRefundLikelyTruncatedJson(req: Request, bodyText: string): boolean {
   if (req.signal.aborted) return true
-  const declaredRaw = req.headers.get("content-length")
+  const declared = parseContentLengthHeader(req.headers.get("content-length"))
   // Without Content-Length we cannot prove truncation vs complete invalid JSON.
-  if (declaredRaw == null) return false
-  const declared = Number(declaredRaw)
-  if (!Number.isInteger(declared) || declared < 0) return false
-  return new TextEncoder().encode(bodyText).byteLength < declared
+  if (declared.kind !== "valid") return false
+  return new TextEncoder().encode(bodyText).byteLength < declared.length
 }
 
 const systemPrompt = `Kamu adalah tutor matematika AI yang ramah dan sabar, khusus membantu siswa Indonesia menyelesaikan soal matematika.
