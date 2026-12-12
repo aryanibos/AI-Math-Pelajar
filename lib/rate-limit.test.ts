@@ -133,6 +133,20 @@ describe("getClientIp", () => {
     })
     assert.equal(getClientIp(req), "192.0.2.1")
   })
+
+  it("strips invisible chars from forwarded IP before bucket keying", () => {
+    process.env.VERCEL = "1"
+    const req = {
+      headers: {
+        get(name: string) {
+          if (name === "x-vercel-forwarded-for") return "203.0.113.7\u200b"
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(getClientIp(req), "203.0.113.7")
+    assert.equal(getRateLimitKey(req), "solve:203.0.113.7")
+  })
 })
 
 describe("getRateLimitForKey", () => {

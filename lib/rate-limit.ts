@@ -1,3 +1,4 @@
+import { stripInvisibleChars } from "./education-level"
 import {
   RATE_LIMIT_REQUESTS,
   RATE_LIMIT_UNVERIFIED_REQUESTS,
@@ -99,7 +100,7 @@ export function checkRateLimit(
 
 /** Normalize client IP strings for stable rate-limit bucket keys. */
 function normalizeClientIp(raw: string): string {
-  let ip = raw.trim()
+  let ip = stripInvisibleChars(raw).trim()
   if (!ip) return ip
 
   // Bracketed IPv6: [2001:db8::1] → 2001:db8::1
