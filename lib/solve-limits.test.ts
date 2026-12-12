@@ -2,6 +2,7 @@ import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import {
   parseContentLengthHeader,
+  parseRetryAfterHeader,
   parseImageDataUrlDeclaredMime,
   estimateSolveRequestBodyBytes,
   normalizeImageMime,
@@ -39,6 +40,19 @@ describe("parseContentLengthHeader", () => {
 
   it("rejects non-numeric values", () => {
     assert.deepEqual(parseContentLengthHeader("42abc"), { kind: "malformed" })
+  })
+})
+
+describe("parseRetryAfterHeader", () => {
+  it("parses delay-seconds after stripping zero-width padding", () => {
+    assert.equal(parseRetryAfterHeader("120\u200b"), 120)
+    assert.equal(parseRetryAfterHeader("\u200b60"), 60)
+  })
+
+  it("returns undefined for absent, blank, or invisible-only values", () => {
+    assert.equal(parseRetryAfterHeader(null), undefined)
+    assert.equal(parseRetryAfterHeader("   "), undefined)
+    assert.equal(parseRetryAfterHeader("\u200B\uFEFF"), undefined)
   })
 })
 

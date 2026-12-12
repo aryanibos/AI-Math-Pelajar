@@ -44,6 +44,18 @@ export function parseContentLengthHeader(raw: string | null): ParsedContentLengt
   return { kind: "valid", length }
 }
 
+/** Parse `Retry-After` (seconds or HTTP-date); strips bypass invisibles before `Number()`. */
+export function parseRetryAfterHeader(header: string | null): number | undefined {
+  if (header === null) return undefined
+  const cleaned = stripInvisibleChars(header).trim()
+  if (!cleaned) return undefined
+  const asNumber = Number(cleaned)
+  if (Number.isFinite(asNumber) && asNumber >= 0) return asNumber
+  const asDate = Date.parse(cleaned)
+  if (!Number.isFinite(asDate)) return undefined
+  return Math.max(0, Math.ceil((asDate - Date.now()) / 1000))
+}
+
 export function isAllowedImageMime(mime: string): boolean {
   return ALLOWED_IMAGE_MIME_REGEX.test(normalizeImageMime(mime))
 }

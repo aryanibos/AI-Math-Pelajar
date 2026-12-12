@@ -35,7 +35,7 @@ import {
   stripInvisibleChars,
   textHasVisibleContent,
 } from "@/lib/education-level"
-import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, parseImageDataUrlDeclaredMime, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
+import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, parseImageDataUrlDeclaredMime, parseRetryAfterHeader, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
 import { compressCanvasToJpegDataUrl } from "@/lib/compress-image-data-url"
 import { formatChatError, resolveSolveTransportError } from "@/lib/format-chat-error"
 
@@ -49,17 +49,6 @@ const levelColors = {
   SMP: "bg-blue-500",
   "SMA/SMK": "bg-amber-500",
   S1: "bg-rose-500",
-}
-
-function parseRetryAfterHeader(header: string | null): number | undefined {
-  if (header === null) return undefined
-  const trimmed = header.trim()
-  if (!trimmed) return undefined
-  const asNumber = Number(trimmed)
-  if (Number.isFinite(asNumber) && asNumber >= 0) return asNumber
-  const asDate = Date.parse(trimmed)
-  if (!Number.isFinite(asDate)) return undefined
-  return Math.max(0, Math.ceil((asDate - Date.now()) / 1000))
 }
 
 export function MathSolver({ level, onBack }: MathSolverProps) {
