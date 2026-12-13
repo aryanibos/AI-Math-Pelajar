@@ -1,5 +1,8 @@
 import { stripInvisibleChars } from "./education-level"
-import { stripUtf8Bom } from "./solve-limits"
+import {
+  parseRateLimitReasonHeader,
+  stripUtf8Bom,
+} from "./solve-limits"
 
 /** Exact `error` strings returned by `/api/solve` (JSON or rare plain-text proxies). */
 const ERROR_MESSAGES: Record<string, string> = {
@@ -74,9 +77,13 @@ export function resolveSolveTransportError(
   plainBody = "",
   rateLimitReason?: string | null,
 ): string {
+  const normalizedReason =
+    typeof rateLimitReason === "string"
+      ? parseRateLimitReasonHeader(rateLimitReason)
+      : undefined
   const headerReason =
-    status === 429 && rateLimitReason
-      ? RATE_LIMIT_REASON_API_ERRORS[rateLimitReason]
+    status === 429 && normalizedReason
+      ? RATE_LIMIT_REASON_API_ERRORS[normalizedReason]
       : undefined
   return (
     normalizeApiErrorField(jsonError) ??
@@ -87,14 +94,15 @@ export function resolveSolveTransportError(
 }
 
 function translateDetail(detail: string): string {
-  if (DETAIL_MESSAGES[detail]) return DETAIL_MESSAGES[detail]
-  const textLengthMatch = detail.match(
+  const cleaned = stripInvisibleChars(detail).trim()
+  if (DETAIL_MESSAGES[cleaned]) return DETAIL_MESSAGES[cleaned]
+  const textLengthMatch = cleaned.match(
     /^Teks soal maksimal ([\d.,]+) karakter\.$/,
   )
   if (textLengthMatch) {
     return `Teks soal maksimal ${textLengthMatch[1]} karakter.`
   }
-  const imageSizeMatch = detail.match(/^Image must be at most (\d+)MB$/)
+  const imageSizeMatch = cleaned.match(/^Image must be at most (\d+)MB$/)
   if (imageSizeMatch) {
     return `Gambar maksimal ${imageSizeMatch[1]}MB.`
   }
@@ -134,10 +142,11 @@ function isExplicitCancellation(parsed: {
   error?: string
   name?: string
 }): boolean {
+  const apiError = normalizeApiErrorField(parsed.error)
   return (
-    parsed.error === "Request cancelled." ||
+    apiError === "Request cancelled." ||
     parsed.name === "AbortError" ||
-    (typeof parsed.error === "string" && isFetchAbortMessage(parsed.error))
+    (apiError != null && isFetchAbortMessage(apiError))
   )
 }
 
@@ -219,9 +228,12 @@ export function formatChatError(message: string | undefined): string {
       if (detailOnly && retryOnly) return `${detailOnly} ${retryOnly}`
       if (detailOnly) return detailOnly
       if (retryOnly) {
+        const parsedReason =
+          typeof parsed.rateLimitReason === "string"
+            ? parseRateLimitReasonHeader(parsed.rateLimitReason)
+            : undefined
         const reasonKey =
-          parsed.rateLimitReason &&
-          RATE_LIMIT_REASON_API_ERRORS[parsed.rateLimitReason]
+          parsedReason && RATE_LIMIT_REASON_API_ERRORS[parsedReason]
         const retryBase =
           ERROR_MESSAGES[
             reasonKey ?? "Too many requests. Please try again later."

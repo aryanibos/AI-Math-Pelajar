@@ -26,6 +26,13 @@ describe("resolveSolveTransportError", () => {
       "Empty request body",
     )
   })
+
+  it("maps 429 X-Rate-Limit-Reason after stripping invisible padding", () => {
+    assert.equal(
+      resolveSolveTransportError(429, undefined, "", "bucket_capacity\u200b"),
+      "Too many active clients. Please try again later.",
+    )
+  })
 })
 
 describe("formatChatError", () => {
@@ -37,5 +44,35 @@ describe("formatChatError", () => {
       formatChatError(payload),
       "Permintaan kosong. Silakan kirim soal Anda.",
     )
+  })
+
+  it("maps zod details with invisible padding", () => {
+    const payload = JSON.stringify({
+      error: "Invalid request",
+      details: { messages: ["Exactly one text part required\u200b"] },
+    })
+    assert.equal(
+      formatChatError(payload),
+      "Permintaan tidak valid. Periksa soal atau gambar Anda. Teks soal wajib diisi.",
+    )
+  })
+
+  it("uses bucket_capacity copy when rateLimitReason has invisible padding", () => {
+    const payload = JSON.stringify({
+      retryAfterSec: 30,
+      rateLimitReason: "bucket_capacity\u200b",
+    })
+    assert.equal(
+      formatChatError(payload),
+      "Server sibuk. Silakan coba lagi nanti. Coba lagi dalam 30 detik.",
+    )
+  })
+
+  it("recognizes cancelled requests when error field has invisible padding", () => {
+    const payload = JSON.stringify({
+      error: "Request cancelled.\u200b",
+      name: "AbortError",
+    })
+    assert.equal(formatChatError(payload), "Permintaan dibatalkan.")
   })
 })
