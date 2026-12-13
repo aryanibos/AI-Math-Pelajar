@@ -56,6 +56,11 @@ describe("parseRetryAfterHeader", () => {
     assert.equal(parseRetryAfterHeader("   "), undefined)
     assert.equal(parseRetryAfterHeader("\u200B\uFEFF"), undefined)
   })
+
+  it("rejects non-integer delay-seconds (not raw Number())", () => {
+    assert.equal(parseRetryAfterHeader("120.5"), undefined)
+    assert.equal(parseRetryAfterHeader("1e2"), undefined)
+  })
 })
 
 describe("parseRateLimitReasonHeader", () => {

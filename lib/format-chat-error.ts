@@ -1,4 +1,5 @@
-import { stripUtf8Bom } from "@/lib/solve-limits"
+import { stripInvisibleChars } from "./education-level"
+import { stripUtf8Bom } from "./solve-limits"
 
 /** Exact `error` strings returned by `/api/solve` (JSON or rare plain-text proxies). */
 const ERROR_MESSAGES: Record<string, string> = {
@@ -39,7 +40,7 @@ const API_PLAIN_ERROR_KEYS = new Set(Object.keys(ERROR_MESSAGES))
 
 /** When a proxy returns a non-JSON body, recognize known API error copy for transport fallbacks. */
 export function recognizeApiPlainError(text: string): string | undefined {
-  const trimmed = stripUtf8Bom(text).trim()
+  const trimmed = stripInvisibleChars(stripUtf8Bom(text)).trim()
   if (!trimmed || !API_PLAIN_ERROR_KEYS.has(trimmed)) return undefined
   return trimmed
 }
@@ -62,7 +63,7 @@ export function solveHttpErrorMessage(status: number): string {
 
 function normalizeApiErrorField(error: unknown): string | undefined {
   if (typeof error !== "string") return undefined
-  const trimmed = error.trim()
+  const trimmed = stripInvisibleChars(error).trim()
   return trimmed.length > 0 ? trimmed : undefined
 }
 
@@ -249,7 +250,7 @@ export function formatChatError(message: string | undefined): string {
   }
 
   return (
-    ERROR_MESSAGES[normalizedMessage.trim()] ??
+    ERROR_MESSAGES[stripInvisibleChars(normalizedMessage).trim()] ??
     "Terjadi kesalahan saat memproses soal. Silakan coba lagi."
   )
 }

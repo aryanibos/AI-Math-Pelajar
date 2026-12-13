@@ -174,7 +174,9 @@ export function getClientIp(req: Request): string | null {
       req.headers.get("x-forwarded-for"),
     )
     if (forwarded) return forwarded
-    const realIp = req.headers.get("x-real-ip")?.trim()
+    const realIpRaw = req.headers.get("x-real-ip")
+    if (realIpRaw === null) return null
+    const realIp = stripInvisibleChars(realIpRaw).trim()
     if (!realIp) return null
     const ip = normalizeClientIp(realIp)
     return ip || null

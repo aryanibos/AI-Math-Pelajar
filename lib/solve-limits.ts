@@ -52,8 +52,12 @@ export function parseRetryAfterHeader(header: string | null): number | undefined
   if (header === null) return undefined
   const cleaned = stripInvisibleChars(header).trim()
   if (!cleaned) return undefined
-  const asNumber = Number(cleaned)
-  if (Number.isFinite(asNumber) && asNumber >= 0) return asNumber
+  if (/^\d+$/.test(cleaned)) {
+    const asNumber = Number(cleaned)
+    if (Number.isSafeInteger(asNumber)) return asNumber
+  }
+  // Decimal/scientific values are not valid delay-seconds; Date.parse can yield retry=0.
+  if (/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(cleaned)) return undefined
   const asDate = Date.parse(cleaned)
   if (!Number.isFinite(asDate)) return undefined
   return Math.max(0, Math.ceil((asDate - Date.now()) / 1000))
