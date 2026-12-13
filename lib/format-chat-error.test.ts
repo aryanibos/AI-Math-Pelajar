@@ -83,4 +83,22 @@ describe("formatChatError", () => {
     )
     assert.equal(formatChatError("\u200bAborted"), "Permintaan dibatalkan.")
   })
+
+  it("maps offline fetch errors with invisible padding", () => {
+    assert.equal(
+      formatChatError("TypeError: Failed to fetch\u200b"),
+      "Gagal menghubungi server. Periksa koneksi internet dan coba lagi.",
+    )
+    assert.equal(
+      formatChatError("\u200bNetwork request failed"),
+      "Gagal menghubungi server. Periksa koneksi internet dan coba lagi.",
+    )
+  })
+
+  it("recognizes cancelled requests when name has invisible padding", () => {
+    const payload = JSON.stringify({
+      name: "AbortError\u200b",
+    })
+    assert.equal(formatChatError(payload), "Permintaan dibatalkan.")
+  })
 })

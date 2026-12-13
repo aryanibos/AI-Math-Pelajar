@@ -138,6 +138,12 @@ function isFetchAbortMessage(message: string): boolean {
   return false
 }
 
+function normalizeErrorName(name: unknown): string | undefined {
+  if (typeof name !== "string") return undefined
+  const trimmed = stripInvisibleChars(name).trim()
+  return trimmed.length > 0 ? trimmed : undefined
+}
+
 function isExplicitCancellation(parsed: {
   error?: string
   name?: string
@@ -145,7 +151,7 @@ function isExplicitCancellation(parsed: {
   const apiError = normalizeApiErrorField(parsed.error)
   return (
     apiError === "Request cancelled." ||
-    parsed.name === "AbortError" ||
+    normalizeErrorName(parsed.name) === "AbortError" ||
     (apiError != null && isFetchAbortMessage(apiError))
   )
 }
@@ -155,7 +161,7 @@ const OFFLINE_INTERNET_HINT =
 
 /** Browser/network failures when `fetch` throws before our transport shapes JSON errors. */
 function isBrowserOfflineError(message: string): boolean {
-  const trimmed = message.trim()
+  const trimmed = stripInvisibleChars(message).trim()
   if (recognizeApiPlainError(trimmed)) return false
   if (trimmed === "Network request failed") return true
   if (/NetworkError when attempting to fetch resource/i.test(trimmed)) {
