@@ -46,6 +46,14 @@ describe("formatChatError", () => {
     )
   })
 
+  it("parses transport JSON when zero-width chars precede the object", () => {
+    const payload = JSON.stringify({ error: "Empty request body" })
+    assert.equal(
+      formatChatError(`\u200b${payload}`),
+      "Permintaan kosong. Silakan kirim soal Anda.",
+    )
+  })
+
   it("maps zod details with invisible padding", () => {
     const payload = JSON.stringify({
       error: "Invalid request",

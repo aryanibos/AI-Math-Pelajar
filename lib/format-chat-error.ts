@@ -187,10 +187,11 @@ export function formatChatError(message: string | undefined): string {
   }
 
   const normalizedMessage = stripUtf8Bom(message)
+  const jsonCandidate = stripInvisibleChars(normalizedMessage).trim()
 
-  if (normalizedMessage.trimStart().startsWith("{")) {
+  if (jsonCandidate.startsWith("{")) {
     try {
-      const parsed = JSON.parse(normalizedMessage) as {
+      const parsed = JSON.parse(jsonCandidate) as {
         error?: string
         name?: string
         details?: Record<string, string[] | undefined>
