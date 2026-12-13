@@ -75,4 +75,12 @@ describe("formatChatError", () => {
     })
     assert.equal(formatChatError(payload), "Permintaan dibatalkan.")
   })
+
+  it("recognizes plain abort messages with invisible padding", () => {
+    assert.equal(
+      formatChatError("The operation was aborted.\u200b"),
+      "Permintaan dibatalkan.",
+    )
+    assert.equal(formatChatError("\u200bAborted"), "Permintaan dibatalkan.")
+  })
 })

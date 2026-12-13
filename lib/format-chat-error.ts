@@ -128,7 +128,7 @@ function formatRetryAfter(retryAfterSec: number): string {
 }
 
 function isFetchAbortMessage(message: string): boolean {
-  const trimmed = message.trim()
+  const trimmed = stripInvisibleChars(message).trim()
   if (trimmed === "AbortError" || trimmed === "Request cancelled.") return true
   const core = trimmed.replace(/^(DOMException|AbortError):\s*/i, "").trim()
   if (core === "Aborted" || core === "AbortError") return true
