@@ -1,3 +1,4 @@
+import { normalizeErrorName } from "@/lib/format-chat-error"
 import {
   BODY_READ_TIMEOUT_MS,
   parseContentLengthHeader,
@@ -142,7 +143,7 @@ export async function readRequestBodyWithLimit(
     }
   } catch (err) {
     await reader.cancel().catch(() => {})
-    if (err instanceof Error && err.name === "TimeoutError") {
+    if (err instanceof Error && normalizeErrorName(err.name) === "TimeoutError") {
       throwIfAborted(signal)
       return { ok: false, reason: "timeout" }
     }

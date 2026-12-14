@@ -33,6 +33,7 @@ import {
   rejectPostWithNonJsonContentType,
   rejectProductionPostWithoutOrigin,
 } from "@/lib/browser-origin-guard"
+import { normalizeErrorName } from "@/lib/format-chat-error"
 
 export const maxDuration = 60
 
@@ -162,7 +163,10 @@ export async function POST(req: Request) {
   try {
     raw = await readRequestBodyWithLimit(req, MAX_BODY_BYTES)
   } catch (err) {
-    if (req.signal.aborted || (err instanceof Error && err.name === "AbortError")) {
+    if (
+      req.signal.aborted ||
+      (err instanceof Error && normalizeErrorName(err.name) === "AbortError")
+    ) {
       refundQuotaOnce()
       return privateEmpty({ status: 499 })
     }
@@ -379,7 +383,10 @@ export async function POST(req: Request) {
       },
     })
   } catch (err) {
-    if (req.signal.aborted || (err instanceof Error && err.name === "AbortError")) {
+    if (
+      req.signal.aborted ||
+      (err instanceof Error && normalizeErrorName(err.name) === "AbortError")
+    ) {
       refundQuotaOnce()
       return privateEmpty({ status: 499 })
     }
