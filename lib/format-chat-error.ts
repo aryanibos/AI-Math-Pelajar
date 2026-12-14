@@ -138,6 +138,15 @@ function isFetchAbortMessage(message: string): boolean {
   return false
 }
 
+function isFetchTimeoutMessage(message: string): boolean {
+  const trimmed = stripInvisibleChars(message).trim()
+  if (trimmed === "TimeoutError") return true
+  const core = trimmed.replace(/^(DOMException|TimeoutError):\s*/i, "").trim()
+  if (core === "TimeoutError") return true
+  if (/^The operation timed out\.?$/i.test(trimmed)) return true
+  return false
+}
+
 export function normalizeErrorName(name: unknown): string | undefined {
   if (typeof name !== "string") return undefined
   const trimmed = stripInvisibleChars(name).trim()
@@ -201,6 +210,9 @@ export function formatChatError(message: string | undefined): string {
       if (isExplicitCancellation(parsed)) {
         return ERROR_MESSAGES["Request cancelled."]
       }
+      if (normalizeErrorName(parsed.name) === "TimeoutError") {
+        return ERROR_MESSAGES["Request body read timed out."]
+      }
       const apiError = normalizeApiErrorField(parsed.error)
       if (apiError) {
         const mappedApiError = ERROR_MESSAGES[apiError]
@@ -209,6 +221,9 @@ export function formatChatError(message: string | undefined): string {
         }
         if (isFetchAbortMessage(apiError)) {
           return ERROR_MESSAGES["Request cancelled."]
+        }
+        if (isFetchTimeoutMessage(apiError)) {
+          return ERROR_MESSAGES["Request body read timed out."]
         }
         const base =
           mappedApiError ??
@@ -254,6 +269,10 @@ export function formatChatError(message: string | undefined): string {
 
   if (isFetchAbortMessage(normalizedMessage)) {
     return ERROR_MESSAGES["Request cancelled."]
+  }
+
+  if (isFetchTimeoutMessage(normalizedMessage)) {
+    return ERROR_MESSAGES["Request body read timed out."]
   }
 
   const plainApi = recognizeApiPlainError(normalizedMessage)

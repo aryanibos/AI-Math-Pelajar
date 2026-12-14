@@ -117,4 +117,25 @@ describe("formatChatError", () => {
     })
     assert.equal(formatChatError(payload), "Permintaan dibatalkan.")
   })
+
+  it("maps timeout when name has invisible padding", () => {
+    const payload = JSON.stringify({
+      name: "TimeoutError\u200b",
+    })
+    assert.equal(
+      formatChatError(payload),
+      "Permintaan terlalu lama. Silakan coba lagi.",
+    )
+  })
+
+  it("recognizes plain timeout messages with invisible padding", () => {
+    assert.equal(
+      formatChatError("The operation timed out.\u200b"),
+      "Permintaan terlalu lama. Silakan coba lagi.",
+    )
+    assert.equal(
+      formatChatError("\u200bTimeoutError"),
+      "Permintaan terlalu lama. Silakan coba lagi.",
+    )
+  })
 })

@@ -88,13 +88,21 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
           try {
             response = await fetch(input, init)
           } catch (err) {
-            if (
-              (err instanceof DOMException || err instanceof Error) &&
-              normalizeErrorName(err.name) === "AbortError"
-            ) {
-              throw new Error(
-                JSON.stringify({ error: "Request cancelled.", name: "AbortError" }),
-              )
+            if (err instanceof DOMException || err instanceof Error) {
+              const errorName = normalizeErrorName(err.name)
+              if (errorName === "AbortError") {
+                throw new Error(
+                  JSON.stringify({ error: "Request cancelled.", name: "AbortError" }),
+                )
+              }
+              if (errorName === "TimeoutError") {
+                throw new Error(
+                  JSON.stringify({
+                    error: "Request body read timed out.",
+                    name: "TimeoutError",
+                  }),
+                )
+              }
             }
             throw err
           }
