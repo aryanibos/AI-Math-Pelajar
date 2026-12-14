@@ -86,6 +86,28 @@ export function stripUtf8Bom(raw: string): string {
   return raw.length > 0 && raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw
 }
 
+export type SolveErrorResponseBody = {
+  error?: unknown
+  details?: Record<string, string[] | undefined>
+  retryAfterSec?: number
+  rateLimitReason?: string
+}
+
+/** Parse `/api/solve` error JSON after stripping bypass invisibles (client transport). */
+export function parseSolveErrorResponseJson(
+  raw: string,
+): SolveErrorResponseBody | null {
+  const jsonCandidate = stripInvisibleChars(stripUtf8Bom(raw)).trim()
+  if (!jsonCandidate.startsWith("{")) return null
+  try {
+    const value: unknown = JSON.parse(jsonCandidate)
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null
+    return value as SolveErrorResponseBody
+  } catch {
+    return null
+  }
+}
+
 /** True when the decoded body has no visible content (whitespace / invisibles / BOM only). */
 export function requestBodyTextIsEmpty(raw: string): boolean {
   return !textHasVisibleContent(stripUtf8Bom(raw))

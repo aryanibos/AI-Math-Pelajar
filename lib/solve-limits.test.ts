@@ -4,6 +4,7 @@ import {
   parseContentLengthHeader,
   parseRateLimitReasonHeader,
   parseRetryAfterHeader,
+  parseSolveErrorResponseJson,
   parseImageDataUrlDeclaredMime,
   estimateSolveRequestBodyBytes,
   normalizeImageMime,
@@ -77,6 +78,24 @@ describe("parseRateLimitReasonHeader", () => {
     assert.equal(parseRateLimitReasonHeader("   "), undefined)
     assert.equal(parseRateLimitReasonHeader("\u200B\uFEFF"), undefined)
     assert.equal(parseRateLimitReasonHeader("unknown"), undefined)
+  })
+})
+
+describe("parseSolveErrorResponseJson", () => {
+  it("parses error JSON when zero-width chars precede the object", () => {
+    const body = JSON.stringify({
+      error: "Invalid request",
+      details: { messages: ["Exactly one text part required"] },
+    })
+    const parsed = parseSolveErrorResponseJson(`\u200b${body}`)
+    assert.equal(parsed?.error, "Invalid request")
+    assert.deepEqual(parsed?.details, {
+      messages: ["Exactly one text part required"],
+    })
+  })
+
+  it("returns null for non-JSON bodies", () => {
+    assert.equal(parseSolveErrorResponseJson("Too many requests."), null)
   })
 })
 

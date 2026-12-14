@@ -35,7 +35,7 @@ import {
   stripInvisibleChars,
   textHasVisibleContent,
 } from "@/lib/education-level"
-import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, parseImageDataUrlDeclaredMime, parseRateLimitReasonHeader, parseRetryAfterHeader, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
+import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, parseImageDataUrlDeclaredMime, parseRateLimitReasonHeader, parseRetryAfterHeader, parseSolveErrorResponseJson, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
 import { compressCanvasToJpegDataUrl } from "@/lib/compress-image-data-url"
 import { formatChatError, resolveSolveTransportError } from "@/lib/format-chat-error"
 
@@ -123,21 +123,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
                   response.status === 429 ? retryAfterSec : undefined,
               })
 
-            let parsedBody: {
-              error?: unknown
-              details?: Record<string, string[] | undefined>
-            } | null = null
-            try {
-              const value: unknown = JSON.parse(text)
-              if (value && typeof value === "object" && !Array.isArray(value)) {
-                parsedBody = value as {
-                  error?: unknown
-                  details?: Record<string, string[] | undefined>
-                }
-              }
-            } catch {
-              // Non-JSON body — fall through to plain-text / status fallback.
-            }
+            const parsedBody = parseSolveErrorResponseJson(text)
 
             throw new Error(
               transportPayload(parsedBody ?? {}),
