@@ -19,7 +19,7 @@ import {
   getJsonPreParseRejectReason,
   parseContentLengthHeader,
   requestBodyTextIsEmpty,
-  stripUtf8Bom,
+  normalizeSolveRequestJsonText,
 } from "@/lib/solve-limits"
 import {
   checkRateLimit,
@@ -228,7 +228,7 @@ export async function POST(req: Request) {
     return privateJson({ error: "Empty request body" }, { status: 400 })
   }
 
-  const jsonText = stripUtf8Bom(raw.text)
+  const jsonText = normalizeSolveRequestJsonText(raw.text)
 
   const abortedAfterRead = clientAbortedResponse(req, refundQuotaOnce)
   if (abortedAfterRead) return abortedAfterRead

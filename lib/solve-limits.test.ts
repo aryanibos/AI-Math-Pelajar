@@ -5,6 +5,7 @@ import {
   parseRateLimitReasonHeader,
   parseRetryAfterHeader,
   parseSolveErrorResponseJson,
+  normalizeSolveRequestJsonText,
   parseImageDataUrlDeclaredMime,
   estimateSolveRequestBodyBytes,
   normalizeImageMime,
@@ -96,6 +97,14 @@ describe("parseSolveErrorResponseJson", () => {
 
   it("returns null for non-JSON bodies", () => {
     assert.equal(parseSolveErrorResponseJson("Too many requests."), null)
+  })
+})
+
+describe("normalizeSolveRequestJsonText", () => {
+  it("strips BOM and zero-width chars before object JSON", () => {
+    const object = '{"messages":[]}'
+    assert.equal(normalizeSolveRequestJsonText(`\uFEFF\u200b${object}`), object)
+    assert.doesNotThrow(() => JSON.parse(normalizeSolveRequestJsonText(`\u200b${object}`)))
   })
 })
 

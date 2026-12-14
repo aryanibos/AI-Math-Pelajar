@@ -93,11 +93,16 @@ export type SolveErrorResponseBody = {
   rateLimitReason?: string
 }
 
+/** Strip BOM/invisibles before server-side request JSON pre-parse and `JSON.parse`. */
+export function normalizeSolveRequestJsonText(raw: string): string {
+  return stripInvisibleChars(stripUtf8Bom(raw)).trim()
+}
+
 /** Parse `/api/solve` error JSON after stripping bypass invisibles (client transport). */
 export function parseSolveErrorResponseJson(
   raw: string,
 ): SolveErrorResponseBody | null {
-  const jsonCandidate = stripInvisibleChars(stripUtf8Bom(raw)).trim()
+  const jsonCandidate = normalizeSolveRequestJsonText(raw)
   if (!jsonCandidate.startsWith("{")) return null
   try {
     const value: unknown = JSON.parse(jsonCandidate)
