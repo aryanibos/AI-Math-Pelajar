@@ -37,7 +37,11 @@ import {
 } from "@/lib/education-level"
 import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, parseImageDataUrlDeclaredMime, parseRateLimitReasonHeader, parseRetryAfterHeader, parseSolveErrorResponseJson, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
 import { compressCanvasToJpegDataUrl } from "@/lib/compress-image-data-url"
-import { formatChatError, resolveSolveTransportError } from "@/lib/format-chat-error"
+import {
+  formatChatError,
+  normalizeErrorName,
+  resolveSolveTransportError,
+} from "@/lib/format-chat-error"
 
 interface MathSolverProps {
   level: NonNullable<EducationLevel>
@@ -86,7 +90,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
           } catch (err) {
             if (
               (err instanceof DOMException || err instanceof Error) &&
-              err.name === "AbortError"
+              normalizeErrorName(err.name) === "AbortError"
             ) {
               throw new Error(
                 JSON.stringify({ error: "Request cancelled.", name: "AbortError" }),
@@ -377,7 +381,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     }
     reader.onerror = () => {
       if (!mountedRef.current || reader !== fileReaderRef.current) return
-      if (reader.error?.name === "AbortError") {
+      if (normalizeErrorName(reader.error?.name) === "AbortError") {
         finishProcessing()
         setInputMode(null)
         return

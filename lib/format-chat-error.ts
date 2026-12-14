@@ -138,7 +138,7 @@ function isFetchAbortMessage(message: string): boolean {
   return false
 }
 
-function normalizeErrorName(name: unknown): string | undefined {
+export function normalizeErrorName(name: unknown): string | undefined {
   if (typeof name !== "string") return undefined
   const trimmed = stripInvisibleChars(name).trim()
   return trimmed.length > 0 ? trimmed : undefined

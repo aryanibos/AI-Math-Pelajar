@@ -2,9 +2,17 @@ import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import {
   formatChatError,
+  normalizeErrorName,
   recognizeApiPlainError,
   resolveSolveTransportError,
 } from "./format-chat-error.ts"
+
+describe("normalizeErrorName", () => {
+  it("strips invisible padding from DOM error names", () => {
+    assert.equal(normalizeErrorName("AbortError\u200b"), "AbortError")
+    assert.equal(normalizeErrorName("\u200bTimeoutError"), "TimeoutError")
+  })
+})
 
 describe("recognizeApiPlainError", () => {
   it("matches known API errors after stripping zero-width padding", () => {
