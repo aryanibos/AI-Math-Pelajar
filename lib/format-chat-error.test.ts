@@ -107,6 +107,18 @@ describe("formatChatError", () => {
     )
   })
 
+  it("prefers rateLimitReason over stale JSON error on 429 transport payload", () => {
+    const payload = JSON.stringify({
+      error: "Too many requests. Please try again later.",
+      rateLimitReason: "bucket_capacity",
+      retryAfterSec: 30,
+    })
+    assert.equal(
+      formatChatError(payload),
+      "Server sibuk. Silakan coba lagi nanti. Coba lagi dalam 30 detik.",
+    )
+  })
+
   it("recognizes cancelled requests when error field has invisible padding", () => {
     const payload = JSON.stringify({
       error: "Request cancelled.\u200b",

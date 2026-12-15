@@ -54,6 +54,27 @@ const RATE_LIMIT_REASON_API_ERRORS: Record<string, string> = {
   rate_limited: "Too many requests. Please try again later.",
 }
 
+const RATE_LIMIT_API_ERROR_SET = new Set(Object.values(RATE_LIMIT_REASON_API_ERRORS))
+
+/** On 429-shaped payloads, prefer `rateLimitReason` over a stale JSON `error` (parity with transport). */
+function preferRateLimitReasonApiError(
+  apiError: string,
+  rateLimitReasonField: unknown,
+): string {
+  const parsedReason =
+    typeof rateLimitReasonField === "string"
+      ? parseRateLimitReasonHeader(rateLimitReasonField)
+      : undefined
+  const fromReason =
+    parsedReason != null
+      ? RATE_LIMIT_REASON_API_ERRORS[parsedReason]
+      : undefined
+  if (fromReason && RATE_LIMIT_API_ERROR_SET.has(apiError)) {
+    return fromReason
+  }
+  return apiError
+}
+
 /** Shared HTTP → `error` string for `/api/solve` transport (JSON and non-JSON bodies). */
 export function solveHttpErrorMessage(status: number): string {
   if (status >= 500) return "AI service unavailable. Please try again later."
@@ -217,7 +238,11 @@ export function formatChatError(message: string | undefined): string {
       }
       const apiError = normalizeApiErrorField(parsed.error)
       if (apiError) {
-        const mappedApiError = ERROR_MESSAGES[apiError]
+        const effectiveApiError = preferRateLimitReasonApiError(
+          apiError,
+          parsed.rateLimitReason,
+        )
+        const mappedApiError = ERROR_MESSAGES[effectiveApiError]
         if (!mappedApiError && isBrowserOfflineError(apiError)) {
           return OFFLINE_INTERNET_HINT
         }
