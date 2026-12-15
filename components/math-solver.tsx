@@ -35,7 +35,7 @@ import {
   stripInvisibleChars,
   textHasVisibleContent,
 } from "@/lib/education-level"
-import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, parseImageDataUrlDeclaredMime, parseRateLimitReasonHeader, parseRetryAfterHeader, parseSolveErrorResponseJson, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
+import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, parseImageDataUrlDeclaredMime, parseRateLimitReasonHeader, parseSolveErrorResponseJson, resolveTransportRetryAfterSec, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
 import { compressCanvasToJpegDataUrl } from "@/lib/compress-image-data-url"
 import {
   formatChatError,
@@ -111,11 +111,14 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
             if (response.status === 499) {
               throw new Error(JSON.stringify({ error: "Request cancelled." }))
             }
-            const retryAfterSec = parseRetryAfterHeader(
-              response.headers.get("Retry-After"),
-            )
+            const parsedBody = parseSolveErrorResponseJson(text)
             const rateLimitReason = parseRateLimitReasonHeader(
               response.headers.get("X-Rate-Limit-Reason"),
+            )
+            const retryAfterSec = resolveTransportRetryAfterSec(
+              response.status,
+              response.headers.get("Retry-After"),
+              parsedBody,
             )
             const transportPayload = (parsed: {
               error?: unknown
@@ -131,11 +134,8 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
                 details: parsed.details,
                 rateLimitReason:
                   response.status === 429 ? rateLimitReason ?? undefined : undefined,
-                retryAfterSec:
-                  response.status === 429 ? retryAfterSec : undefined,
+                retryAfterSec,
               })
-
-            const parsedBody = parseSolveErrorResponseJson(text)
 
             throw new Error(
               transportPayload(parsedBody ?? {}),

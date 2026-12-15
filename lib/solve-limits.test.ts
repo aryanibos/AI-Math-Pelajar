@@ -5,6 +5,7 @@ import {
   parseRateLimitReasonHeader,
   parseRetryAfterHeader,
   parseRetryAfterSecValue,
+  resolveTransportRetryAfterSec,
   parseSolveErrorResponseJson,
   normalizeSolveRequestJsonText,
   parseImageDataUrlDeclaredMime,
@@ -82,6 +83,29 @@ describe("parseRetryAfterHeader", () => {
   it("rejects non-integer delay-seconds (not raw Number())", () => {
     assert.equal(parseRetryAfterHeader("120.5"), undefined)
     assert.equal(parseRetryAfterHeader("1e2"), undefined)
+  })
+})
+
+describe("resolveTransportRetryAfterSec", () => {
+  it("prefers Retry-After header on 429", () => {
+    assert.equal(
+      resolveTransportRetryAfterSec(429, "60", { retryAfterSec: 120 }),
+      60,
+    )
+  })
+
+  it("falls back to JSON retryAfterSec when header is absent", () => {
+    assert.equal(
+      resolveTransportRetryAfterSec(429, null, { retryAfterSec: "45\u200b" }),
+      45,
+    )
+  })
+
+  it("returns undefined for non-429 responses", () => {
+    assert.equal(
+      resolveTransportRetryAfterSec(400, "60", { retryAfterSec: 30 }),
+      undefined,
+    )
   })
 })
 

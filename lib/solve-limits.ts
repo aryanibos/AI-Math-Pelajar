@@ -93,6 +93,19 @@ export function parseRateLimitReasonHeader(
     : undefined
 }
 
+/** 429 transport hint: `Retry-After` header first, then JSON `retryAfterSec` on the error body. */
+export function resolveTransportRetryAfterSec(
+  status: number,
+  retryAfterHeader: string | null,
+  parsedBody: SolveErrorResponseBody | null,
+): number | undefined {
+  if (status !== 429) return undefined
+  const fromHeader = parseRetryAfterHeader(retryAfterHeader)
+  if (fromHeader !== undefined) return fromHeader
+  if (parsedBody == null) return undefined
+  return parseRetryAfterSecValue(parsedBody.retryAfterSec)
+}
+
 export function isAllowedImageMime(mime: string): boolean {
   return ALLOWED_IMAGE_MIME_REGEX.test(normalizeImageMime(mime))
 }
