@@ -1,6 +1,7 @@
 import { stripInvisibleChars } from "./education-level"
 import {
   parseRateLimitReasonHeader,
+  parseRetryAfterSecValue,
   stripUtf8Bom,
 } from "./solve-limits"
 
@@ -229,24 +230,16 @@ export function formatChatError(message: string | undefined): string {
           mappedApiError ??
           "Terjadi kesalahan saat memproses soal. Silakan coba lagi."
         const detail = firstDetail(parsed.details)
-        const retryHint =
-          typeof parsed.retryAfterSec === "number" &&
-          Number.isFinite(parsed.retryAfterSec) &&
-          parsed.retryAfterSec > 0
-            ? formatRetryAfter(parsed.retryAfterSec)
-            : null
+        const retrySec = parseRetryAfterSecValue(parsed.retryAfterSec)
+        const retryHint = retrySec != null ? formatRetryAfter(retrySec) : null
         if (detail && retryHint) return `${base} ${detail} ${retryHint}`
         if (detail) return `${base} ${detail}`
         if (retryHint) return `${base} ${retryHint}`
         return base
       }
       const detailOnly = firstDetail(parsed.details)
-      const retryOnly =
-        typeof parsed.retryAfterSec === "number" &&
-        Number.isFinite(parsed.retryAfterSec) &&
-        parsed.retryAfterSec > 0
-          ? formatRetryAfter(parsed.retryAfterSec)
-          : null
+      const retrySec = parseRetryAfterSecValue(parsed.retryAfterSec)
+      const retryOnly = retrySec != null ? formatRetryAfter(retrySec) : null
       if (detailOnly && retryOnly) return `${detailOnly} ${retryOnly}`
       if (detailOnly) return detailOnly
       if (retryOnly) {

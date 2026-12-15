@@ -47,6 +47,22 @@ export function parseContentLengthHeader(raw: string | null): ParsedContentLengt
   return { kind: "valid", length }
 }
 
+/** Parse positive delay-seconds from JSON `retryAfterSec` (number or digit string; strips invisibles). */
+export function parseRetryAfterSecValue(value: unknown): number | undefined {
+  if (typeof value === "number") {
+    if (!Number.isFinite(value) || value <= 0) return undefined
+    return Math.floor(value)
+  }
+  if (typeof value === "string") {
+    const cleaned = stripInvisibleChars(value).trim()
+    if (!/^\d+$/.test(cleaned)) return undefined
+    const asNumber = Number(cleaned)
+    if (!Number.isSafeInteger(asNumber) || asNumber <= 0) return undefined
+    return asNumber
+  }
+  return undefined
+}
+
 /** Parse `Retry-After` (seconds or HTTP-date); strips bypass invisibles before `Number()`. */
 export function parseRetryAfterHeader(header: string | null): number | undefined {
   if (header === null) return undefined

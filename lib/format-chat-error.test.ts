@@ -84,6 +84,17 @@ describe("formatChatError", () => {
     )
   })
 
+  it("formats retry hints when retryAfterSec is a string with invisible padding", () => {
+    const payload = JSON.stringify({
+      error: "Too many requests. Please try again later.",
+      retryAfterSec: "30\u200b",
+    })
+    assert.equal(
+      formatChatError(payload),
+      "Terlalu banyak permintaan. Silakan coba lagi nanti. Coba lagi dalam 30 detik.",
+    )
+  })
+
   it("recognizes cancelled requests when error field has invisible padding", () => {
     const payload = JSON.stringify({
       error: "Request cancelled.\u200b",

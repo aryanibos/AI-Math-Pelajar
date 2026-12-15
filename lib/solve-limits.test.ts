@@ -4,6 +4,7 @@ import {
   parseContentLengthHeader,
   parseRateLimitReasonHeader,
   parseRetryAfterHeader,
+  parseRetryAfterSecValue,
   parseSolveErrorResponseJson,
   normalizeSolveRequestJsonText,
   parseImageDataUrlDeclaredMime,
@@ -44,6 +45,25 @@ describe("parseContentLengthHeader", () => {
 
   it("rejects non-numeric values", () => {
     assert.deepEqual(parseContentLengthHeader("42abc"), { kind: "malformed" })
+  })
+})
+
+describe("parseRetryAfterSecValue", () => {
+  it("parses positive integers from numbers or digit strings", () => {
+    assert.equal(parseRetryAfterSecValue(30), 30)
+    assert.equal(parseRetryAfterSecValue("45"), 45)
+    assert.equal(parseRetryAfterSecValue("60\u200b"), 60)
+    assert.equal(parseRetryAfterSecValue("\u200b120"), 120)
+  })
+
+  it("rejects non-positive, non-integer, and empty values", () => {
+    assert.equal(parseRetryAfterSecValue(0), undefined)
+    assert.equal(parseRetryAfterSecValue(-1), undefined)
+    assert.equal(parseRetryAfterSecValue("30.5"), undefined)
+    assert.equal(parseRetryAfterSecValue("1e2"), undefined)
+    assert.equal(parseRetryAfterSecValue("   "), undefined)
+    assert.equal(parseRetryAfterSecValue("\u200B\uFEFF"), undefined)
+    assert.equal(parseRetryAfterSecValue(null), undefined)
   })
 })
 

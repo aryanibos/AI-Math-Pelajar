@@ -389,7 +389,17 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     }
     reader.onerror = () => {
       if (!mountedRef.current || reader !== fileReaderRef.current) return
-      if (normalizeErrorName(reader.error?.name) === "AbortError") {
+      const readerErrorName = normalizeErrorName(reader.error?.name)
+      if (readerErrorName === "AbortError") {
+        finishProcessing()
+        setInputMode(null)
+        return
+      }
+      if (readerErrorName === "TimeoutError") {
+        setUploadError(
+          "Gagal membaca file gambar. Coba lagi atau pilih file yang lebih kecil.",
+        )
+        if (fileInputRef.current) fileInputRef.current.value = ""
         finishProcessing()
         setInputMode(null)
         return
