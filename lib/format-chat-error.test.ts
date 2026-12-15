@@ -41,6 +41,18 @@ describe("resolveSolveTransportError", () => {
       "Too many active clients. Please try again later.",
     )
   })
+
+  it("prefers rate-limit reason over stale JSON error on 429", () => {
+    assert.equal(
+      resolveSolveTransportError(
+        429,
+        "Too many requests. Please try again later.",
+        "",
+        "bucket_capacity",
+      ),
+      "Too many active clients. Please try again later.",
+    )
+  })
 })
 
 describe("formatChatError", () => {

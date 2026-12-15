@@ -71,7 +71,7 @@ function normalizeApiErrorField(error: unknown): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined
 }
 
-/** Prefer API JSON `error`, then known plain-text bodies, then status fallbacks. */
+/** Prefer API JSON `error`, then plain body; on 429 prefer merged rate-limit reason over body `error` when they disagree. */
 export function resolveSolveTransportError(
   status: number,
   jsonError: unknown,
@@ -87,6 +87,7 @@ export function resolveSolveTransportError(
       ? RATE_LIMIT_REASON_API_ERRORS[normalizedReason]
       : undefined
   return (
+    (status === 429 ? headerReason : undefined) ??
     normalizeApiErrorField(jsonError) ??
     recognizeApiPlainError(plainBody) ??
     headerReason ??
