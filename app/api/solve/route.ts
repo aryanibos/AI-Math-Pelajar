@@ -138,7 +138,11 @@ export async function POST(req: Request) {
         ? "Too many active clients. Please try again later."
         : "Too many requests. Please try again later."
     return privateJson(
-      { error },
+      {
+        error,
+        retryAfterSec: rate.retryAfterSec,
+        rateLimitReason: rate.reason,
+      },
       {
         status: 429,
         headers: {

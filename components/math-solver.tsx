@@ -35,7 +35,7 @@ import {
   stripInvisibleChars,
   textHasVisibleContent,
 } from "@/lib/education-level"
-import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, parseImageDataUrlDeclaredMime, parseRateLimitReasonHeader, parseSolveErrorResponseJson, resolveTransportRetryAfterSec, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
+import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, parseImageDataUrlDeclaredMime, parseSolveErrorResponseJson, resolveTransportRateLimitReason, resolveTransportRetryAfterSec, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
 import { compressCanvasToJpegDataUrl } from "@/lib/compress-image-data-url"
 import {
   formatChatError,
@@ -112,8 +112,10 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
               throw new Error(JSON.stringify({ error: "Request cancelled." }))
             }
             const parsedBody = parseSolveErrorResponseJson(text)
-            const rateLimitReason = parseRateLimitReasonHeader(
+            const rateLimitReason = resolveTransportRateLimitReason(
+              response.status,
               response.headers.get("X-Rate-Limit-Reason"),
+              parsedBody,
             )
             const retryAfterSec = resolveTransportRetryAfterSec(
               response.status,

@@ -101,9 +101,23 @@ export function resolveTransportRetryAfterSec(
 ): number | undefined {
   if (status !== 429) return undefined
   const fromHeader = parseRetryAfterHeader(retryAfterHeader)
-  if (fromHeader !== undefined) return fromHeader
+  if (fromHeader !== undefined && fromHeader > 0) return fromHeader
   if (parsedBody == null) return undefined
   return parseRetryAfterSecValue(parsedBody.retryAfterSec)
+}
+
+/** 429 transport copy: `X-Rate-Limit-Reason` header first, then JSON `rateLimitReason` on the body. */
+export function resolveTransportRateLimitReason(
+  status: number,
+  reasonHeader: string | null,
+  parsedBody: SolveErrorResponseBody | null,
+): "rate_limited" | "bucket_capacity" | undefined {
+  if (status !== 429) return undefined
+  const fromHeader = parseRateLimitReasonHeader(reasonHeader)
+  if (fromHeader) return fromHeader
+  if (parsedBody == null) return undefined
+  const raw = parsedBody.rateLimitReason
+  return typeof raw === "string" ? parseRateLimitReasonHeader(raw) : undefined
 }
 
 export function isAllowedImageMime(mime: string): boolean {

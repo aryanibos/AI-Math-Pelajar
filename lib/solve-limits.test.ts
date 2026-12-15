@@ -5,6 +5,7 @@ import {
   parseRateLimitReasonHeader,
   parseRetryAfterHeader,
   parseRetryAfterSecValue,
+  resolveTransportRateLimitReason,
   resolveTransportRetryAfterSec,
   parseSolveErrorResponseJson,
   normalizeSolveRequestJsonText,
@@ -105,6 +106,35 @@ describe("resolveTransportRetryAfterSec", () => {
     assert.equal(
       resolveTransportRetryAfterSec(400, "60", { retryAfterSec: 30 }),
       undefined,
+    )
+  })
+
+  it("falls back to JSON when Retry-After header is zero", () => {
+    assert.equal(
+      resolveTransportRetryAfterSec(429, "0", { retryAfterSec: 30 }),
+      30,
+    )
+  })
+})
+
+describe("resolveTransportRateLimitReason", () => {
+  it("prefers X-Rate-Limit-Reason header on 429", () => {
+    assert.equal(
+      resolveTransportRateLimitReason(
+        429,
+        "bucket_capacity",
+        { rateLimitReason: "rate_limited" },
+      ),
+      "bucket_capacity",
+    )
+  })
+
+  it("falls back to JSON rateLimitReason when header is absent", () => {
+    assert.equal(
+      resolveTransportRateLimitReason(429, null, {
+        rateLimitReason: "bucket_capacity\u200b",
+      }),
+      "bucket_capacity",
     )
   })
 })
