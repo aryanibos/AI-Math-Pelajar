@@ -85,6 +85,19 @@ describe("formatChatError", () => {
     )
   })
 
+  it("skips whitespace-only detail entries before a valid zod message", () => {
+    const payload = JSON.stringify({
+      error: "Invalid request",
+      details: {
+        messages: ["   ", "Exactly one text part required"],
+      },
+    })
+    assert.equal(
+      formatChatError(payload),
+      "Permintaan tidak valid. Periksa soal atau gambar Anda. Teks soal wajib diisi.",
+    )
+  })
+
   it("uses bucket_capacity copy when rateLimitReason has invisible padding", () => {
     const payload = JSON.stringify({
       retryAfterSec: 30,

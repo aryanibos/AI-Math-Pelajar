@@ -1,4 +1,4 @@
-import { stripInvisibleChars } from "./education-level"
+import { stripInvisibleChars, textHasVisibleContent } from "./education-level"
 import {
   parseRateLimitReasonHeader,
   parseRetryAfterSecValue,
@@ -136,8 +136,11 @@ function firstDetail(details: Record<string, string[] | undefined> | undefined):
   if (!details) return undefined
   for (const key of Object.keys(details).sort()) {
     const messages = details[key]
-    const first = messages?.find((m): m is string => typeof m === "string" && m.length > 0)
-    if (first) return translateDetail(first)
+    if (!messages) continue
+    for (const m of messages) {
+      if (typeof m !== "string" || !textHasVisibleContent(m)) continue
+      return translateDetail(m)
+    }
   }
   return undefined
 }
