@@ -269,31 +269,33 @@ export function formatChatError(message: string | undefined): string {
       const detailOnly = firstDetail(parsed.details)
       const retrySec = parseRetryAfterSecValue(parsed.retryAfterSec)
       const retryOnly = retrySec != null ? formatRetryAfter(retrySec) : null
-      if (detailOnly && retryOnly) return `${detailOnly} ${retryOnly}`
-      if (detailOnly) return detailOnly
-      if (retryOnly) {
-        const parsedReason =
-          typeof parsed.rateLimitReason === "string"
-            ? parseRateLimitReasonHeader(parsed.rateLimitReason)
-            : undefined
-        const reasonKey =
-          parsedReason && RATE_LIMIT_REASON_API_ERRORS[parsedReason]
-        const retryBase =
-          ERROR_MESSAGES[
-            reasonKey ?? "Too many requests. Please try again later."
-          ]
-        return `${retryBase} ${retryOnly}`
-      }
-      const reasonOnly =
+      const rateLimitReasonParsed =
         typeof parsed.rateLimitReason === "string"
           ? parseRateLimitReasonHeader(parsed.rateLimitReason)
           : undefined
-      const reasonOnlyApiError =
-        reasonOnly != null
-          ? RATE_LIMIT_REASON_API_ERRORS[reasonOnly]
+      const rateLimitReasonApiError =
+        rateLimitReasonParsed != null
+          ? RATE_LIMIT_REASON_API_ERRORS[rateLimitReasonParsed]
           : undefined
-      if (reasonOnlyApiError) {
-        return ERROR_MESSAGES[reasonOnlyApiError]
+      const retryBaseFromReason = rateLimitReasonApiError
+        ? ERROR_MESSAGES[rateLimitReasonApiError]
+        : undefined
+      const invalidRequestBase = ERROR_MESSAGES["Invalid request"]
+      if (detailOnly && retryOnly) {
+        const base = retryBaseFromReason ?? invalidRequestBase
+        return `${base} ${detailOnly} ${retryOnly}`
+      }
+      if (detailOnly) {
+        return `${invalidRequestBase} ${detailOnly}`
+      }
+      if (retryOnly) {
+        const retryBase =
+          retryBaseFromReason ??
+          ERROR_MESSAGES["Too many requests. Please try again later."]
+        return `${retryBase} ${retryOnly}`
+      }
+      if (rateLimitReasonApiError) {
+        return ERROR_MESSAGES[rateLimitReasonApiError]
       }
     } catch {
       // Not JSON — fall through.
