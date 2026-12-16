@@ -108,6 +108,17 @@ describe("formatChatError", () => {
     )
   })
 
+  it("uses rateLimitReason base for detail-only JSON when error is stripped", () => {
+    const payload = JSON.stringify({
+      rateLimitReason: "bucket_capacity",
+      details: { messages: ["Exactly one text part required"] },
+    })
+    assert.equal(
+      formatChatError(payload),
+      "Server sibuk. Silakan coba lagi nanti. Teks soal wajib diisi.",
+    )
+  })
+
   it("maps details when messages is a string instead of an array", () => {
     const payload = JSON.stringify({
       error: "Invalid request",

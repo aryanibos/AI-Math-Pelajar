@@ -295,7 +295,8 @@ export function formatChatError(message: string | undefined): string {
         return `${base} ${detailOnly} ${retryOnly}`
       }
       if (detailOnly) {
-        return `${invalidRequestBase} ${detailOnly}`
+        const base = retryBaseFromReason ?? invalidRequestBase
+        return `${base} ${detailOnly}`
       }
       if (retryOnly) {
         const retryBase =
