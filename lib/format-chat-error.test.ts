@@ -109,6 +109,16 @@ describe("formatChatError", () => {
     )
   })
 
+  it("maps rateLimitReason without error or retryAfterSec", () => {
+    const payload = JSON.stringify({
+      rateLimitReason: "bucket_capacity",
+    })
+    assert.equal(
+      formatChatError(payload),
+      "Server sibuk. Silakan coba lagi nanti.",
+    )
+  })
+
   it("formats retry hints when retryAfterSec is a string with invisible padding", () => {
     const payload = JSON.stringify({
       error: "Too many requests. Please try again later.",

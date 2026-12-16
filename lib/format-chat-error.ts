@@ -284,6 +284,17 @@ export function formatChatError(message: string | undefined): string {
           ]
         return `${retryBase} ${retryOnly}`
       }
+      const reasonOnly =
+        typeof parsed.rateLimitReason === "string"
+          ? parseRateLimitReasonHeader(parsed.rateLimitReason)
+          : undefined
+      const reasonOnlyApiError =
+        reasonOnly != null
+          ? RATE_LIMIT_REASON_API_ERRORS[reasonOnly]
+          : undefined
+      if (reasonOnlyApiError) {
+        return ERROR_MESSAGES[reasonOnlyApiError]
+      }
     } catch {
       // Not JSON — fall through.
     }
