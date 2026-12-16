@@ -132,12 +132,21 @@ function translateDetail(detail: string): string {
   return "Detail permintaan tidak valid."
 }
 
-function firstDetail(details: Record<string, string[] | undefined> | undefined): string | undefined {
+function detailBucketMessages(
+  messages: string[] | string | undefined,
+): string[] {
+  if (messages == null) return []
+  if (typeof messages === "string") return [messages]
+  if (!Array.isArray(messages)) return []
+  return messages
+}
+
+function firstDetail(
+  details: Record<string, string[] | string | undefined> | undefined,
+): string | undefined {
   if (!details) return undefined
   for (const key of Object.keys(details).sort()) {
-    const messages = details[key]
-    if (!messages) continue
-    for (const m of messages) {
+    for (const m of detailBucketMessages(details[key])) {
       if (typeof m !== "string" || !textHasVisibleContent(m)) continue
       return translateDetail(m)
     }
