@@ -647,17 +647,31 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     if (status === "error" || status === "ready") {
       const emptyReadyCompletion = status === "ready" && hasEmptyAssistant
       setMessages([])
-      // Ready with no assistant output (server quota refund) — drop stale transport errors.
+      // Ready with no assistant output (server quota refund) — generic copy only when no transport error.
       if (status === "ready") {
-        clearError()
-        if (emptyReadyCompletion) {
-          const message =
-            "AI tidak mengembalikan jawaban. Silakan coba lagi dengan soal yang lebih jelas."
-          queueMicrotask(() => setUploadError(message))
+        const preserveTransportError =
+          emptyReadyCompletion && Boolean(error?.message)
+        if (!preserveTransportError) {
+          clearError()
+          if (emptyReadyCompletion) {
+            const message =
+              "AI tidak mengembalikan jawaban. Silakan coba lagi dengan soal yang lebih jelas."
+            queueMicrotask(() => setUploadError(message))
+          }
         }
       }
     }
-  }, [status, streamAborted, hasAssistantContent, hasAssistantMessage, isLoading, messages, setMessages, clearError])
+  }, [
+    status,
+    streamAborted,
+    hasAssistantContent,
+    hasAssistantMessage,
+    isLoading,
+    messages,
+    setMessages,
+    clearError,
+    error,
+  ])
 
   useEffect(() => {
     const shouldDiscard =
