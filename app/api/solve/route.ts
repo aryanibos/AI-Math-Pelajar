@@ -153,14 +153,17 @@ export async function POST(req: Request) {
     )
   }
 
-  const noOrigin = rejectProductionPostWithoutOrigin(req, privateJson)
-  if (noOrigin) return noOrigin
-
   let quotaRefunded = false
   const refundQuotaOnce = () => {
     if (quotaRefunded) return
     quotaRefunded = true
     refundRateLimit(rateKey, RATE_LIMIT_WINDOW_MS)
+  }
+
+  const noOrigin = rejectProductionPostWithoutOrigin(req, privateJson)
+  if (noOrigin) {
+    refundQuotaOnce()
+    return noOrigin
   }
 
   let raw

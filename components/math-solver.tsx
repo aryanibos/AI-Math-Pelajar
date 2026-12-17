@@ -632,8 +632,8 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
         ),
     )
     if (!hasEmptyAssistant) {
-      // Stream ended ready with no assistant row at all — drop stale transport errors on input.
-      if (status === "ready" && !hasAssistantMessage && !streamAborted) {
+      // Ready with no assistant row — only clear errors that are not live transport failures.
+      if (status === "ready" && !hasAssistantMessage && !streamAborted && !error?.message) {
         clearError()
       }
       return
@@ -646,11 +646,15 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     // Empty completion/error with no assistant text — back on input; clear history so retries do not stack duplicate user rows.
     if (status === "error" || status === "ready") {
       const emptyReadyCompletion = status === "ready" && hasEmptyAssistant
-      setMessages([])
+      const preserveTransportError =
+        emptyReadyCompletion && Boolean(error?.message)
+      if (preserveTransportError) {
+        setMessages((prev) => prev.filter((m) => m.role !== "assistant"))
+      } else {
+        setMessages([])
+      }
       // Ready with no assistant output (server quota refund) — generic copy only when no transport error.
       if (status === "ready") {
-        const preserveTransportError =
-          emptyReadyCompletion && Boolean(error?.message)
         if (!preserveTransportError) {
           clearError()
           if (emptyReadyCompletion) {
