@@ -90,7 +90,8 @@ function contentTypeAllowsJsonBody(raw: string): boolean {
 }
 
 /**
- * Reject POSTs whose Content-Type is present but not JSON (before rate-limiting).
+ * Reject POSTs whose Content-Type is present but not JSON.
+ * The solve route runs this after rate-limiting so abusive non-JSON spam counts toward the hourly cap.
  * Missing Content-Type is allowed so legacy clients are not broken.
  */
 export function rejectPostWithNonJsonContentType(

@@ -59,7 +59,7 @@ describe("rejectPostWithNonJsonContentType", () => {
     assert.equal(rejectPostWithNonJsonContentType(req, jsonResponder), null)
   })
 
-  it("rejects non-JSON Content-Type before rate-limit", () => {
+  it("rejects non-JSON Content-Type", () => {
     const req = post("https://app.example/api/solve", {
       "Content-Type": "text/plain",
     })
@@ -68,7 +68,7 @@ describe("rejectPostWithNonJsonContentType", () => {
     assert.equal(res.status, 415)
   })
 
-  it("rejects application/json with non-UTF-8 charset before rate-limit", () => {
+  it("rejects application/json with non-UTF-8 charset", () => {
     const req = post("https://app.example/api/solve", {
       "Content-Type": "application/json; charset=utf-16",
     })

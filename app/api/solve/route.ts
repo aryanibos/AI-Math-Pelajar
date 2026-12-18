@@ -125,9 +125,6 @@ export async function POST(req: Request) {
   const crossOrigin = rejectCrossOriginBrowserPost(req, privateJson)
   if (crossOrigin) return crossOrigin
 
-  const nonJson = rejectPostWithNonJsonContentType(req, privateJson)
-  if (nonJson) return nonJson
-
   const rateKey = getRateLimitKey(req)
   const rateLimit = getRateLimitForKey(rateKey)
 
@@ -152,6 +149,9 @@ export async function POST(req: Request) {
       },
     )
   }
+
+  const nonJson = rejectPostWithNonJsonContentType(req, privateJson)
+  if (nonJson) return nonJson
 
   let quotaRefunded = false
   const refundQuotaOnce = () => {
