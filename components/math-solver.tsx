@@ -460,6 +460,12 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
       return
     }
 
+    // Snapshot before clearError() — SDK resets status from "error" to "ready".
+    const shouldClearHistory =
+      status === "error" ||
+      streamAborted ||
+      messages.some((m) => m.role === "assistant")
+
     setUploadError(null)
     clearError()
 
@@ -551,10 +557,6 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     }
 
     try {
-      const shouldClearHistory =
-        status === "error" ||
-        streamAborted ||
-        messages.some((m) => m.role === "assistant")
       setCancelledBeforeContent(false)
       setStreamAborted(false)
       setPartialCancelNotice(false)
