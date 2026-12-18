@@ -647,7 +647,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     if (status === "error" || status === "ready") {
       const emptyReadyCompletion = status === "ready" && hasEmptyAssistant
       const preserveTransportError =
-        emptyReadyCompletion && Boolean(error?.message)
+        hasEmptyAssistant && Boolean(error?.message)
       if (preserveTransportError) {
         setMessages((prev) => prev.filter((m) => m.role !== "assistant"))
       } else {
