@@ -161,6 +161,76 @@ describe("getClientIp", () => {
     assert.equal(getClientIp(req), "2001:db8::1")
   })
 
+  it("canonicalizes equivalent IPv6 forms to one rate-limit key", () => {
+    process.env.VERCEL = "1"
+    const short = {
+      headers: {
+        get(name: string) {
+          if (name === "x-vercel-forwarded-for") return "2001:db8::1"
+          return null
+        },
+      },
+    } as unknown as Request
+    const long = {
+      headers: {
+        get(name: string) {
+          if (name === "x-vercel-forwarded-for")
+            return "2001:0db8:0000:0000:0000:0000:0000:0001"
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(getClientIp(short), "2001:db8::1")
+    assert.equal(getClientIp(long), "2001:db8::1")
+    assert.equal(getRateLimitKey(short), getRateLimitKey(long))
+  })
+
+  it("strips IPv6 zone ID for stable bucket keys", () => {
+    process.env.TRUST_PROXY_HEADERS = "1"
+    const withZone = {
+      headers: {
+        get(name: string) {
+          if (name === "x-real-ip") return "fe80::1%en0"
+          return null
+        },
+      },
+    } as unknown as Request
+    const withoutZone = {
+      headers: {
+        get(name: string) {
+          if (name === "x-real-ip") return "fe80::1"
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(getClientIp(withZone), "fe80::1")
+    assert.equal(getRateLimitKey(withZone), getRateLimitKey(withoutZone))
+  })
+
+  it("collapses IPv4-mapped IPv6 long form to dotted IPv4", () => {
+    process.env.VERCEL = "1"
+    const shortMapped = {
+      headers: {
+        get(name: string) {
+          if (name === "x-vercel-forwarded-for") return "::ffff:192.0.2.1"
+          return null
+        },
+      },
+    } as unknown as Request
+    const longMapped = {
+      headers: {
+        get(name: string) {
+          if (name === "x-vercel-forwarded-for")
+            return "0:0:0:0:0:ffff:192.0.2.1"
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(getClientIp(shortMapped), "192.0.2.1")
+    assert.equal(getClientIp(longMapped), "192.0.2.1")
+    assert.equal(getRateLimitKey(shortMapped), getRateLimitKey(longMapped))
+  })
+
   it("strips invisible chars from forwarded IP before bucket keying", () => {
     process.env.VERCEL = "1"
     const req = {

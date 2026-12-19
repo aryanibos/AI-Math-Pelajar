@@ -1,3 +1,4 @@
+import { isIP } from "node:net"
 import { stripInvisibleChars } from "./education-level"
 import {
   RATE_LIMIT_REQUESTS,
@@ -112,6 +113,103 @@ function canonicalizeIpv4Dotted(ip: string): string | null {
   return octets.join(".")
 }
 
+/** Zone IDs (fe80::1%en0) are link-local scope — drop for stable global keys. */
+function stripIpv6ZoneId(ip: string): string {
+  const idx = ip.indexOf("%")
+  return idx >= 0 ? ip.slice(0, idx) : ip
+}
+
+function ipv4FromMappedHextets(h6: number, h7: number): string | null {
+  const octets = [(h6 >> 8) & 0xff, h6 & 0xff, (h7 >> 8) & 0xff, h7 & 0xff]
+  if (!octets.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) return null
+  return octets.join(".")
+}
+
+function parseIpv6Hextets(ip: string): number[] | null {
+  const bare = stripIpv6ZoneId(ip).toLowerCase()
+  const dbl = bare.indexOf("::")
+  const head = dbl >= 0 ? bare.slice(0, dbl) : bare
+  const tail = dbl >= 0 ? bare.slice(dbl + 2) : ""
+
+  const splitSide = (side: string): string[] => {
+    if (!side) return []
+    const parts = side.split(":")
+    const last = parts[parts.length - 1]
+    if (last?.includes(".")) {
+      const v4 = canonicalizeIpv4Dotted(last)
+      if (!v4) return []
+      const oct = v4.split(".").map((s) => Number(s))
+      parts.pop()
+      parts.push(
+        ((oct[0]! << 8) | oct[1]!).toString(16),
+        ((oct[2]! << 8) | oct[3]!).toString(16),
+      )
+    }
+    return parts.filter((p) => p.length > 0)
+  }
+
+  const left = splitSide(head)
+  const right = splitSide(tail)
+  if (dbl < 0 && left.length !== 8) return null
+  const missing = 8 - left.length - right.length
+  if (missing < 0) return null
+
+  const parts = [...left, ...Array(missing).fill("0"), ...right]
+  if (parts.length !== 8) return null
+
+  const nums: number[] = []
+  for (const h of parts) {
+    if (!/^[0-9a-f]{1,4}$/i.test(h)) return null
+    nums.push(parseInt(h, 16))
+  }
+  return nums
+}
+
+/** RFC 5952 shortest form (lowercase) for stable IPv6 bucket keys. */
+function compressIpv6Hextets(hextets: number[]): string {
+  const h = hextets.map((n) => n.toString(16))
+  let bestStart = -1
+  let bestLen = 0
+  for (let i = 0; i < 8; ) {
+    if (h[i] !== "0") {
+      i++
+      continue
+    }
+    let j = i
+    while (j < 8 && h[j] === "0") j++
+    const len = j - i
+    if (len > bestLen) {
+      bestLen = len
+      bestStart = i
+    }
+    i = j
+  }
+
+  if (bestLen < 2) return h.join(":")
+
+  const before = h.slice(0, bestStart).join(":")
+  const after = h.slice(bestStart + bestLen).join(":")
+  if (bestStart === 0 && bestStart + bestLen === 8) return "::"
+  if (bestStart === 0) return `::${after}`
+  if (bestStart + bestLen === 8) return `${before}::`
+  return `${before}::${after}`
+}
+
+function canonicalizeIpv6(ip: string): string | null {
+  const bare = stripIpv6ZoneId(ip).toLowerCase()
+  if (isIP(bare) !== 6) return null
+  const hextets = parseIpv6Hextets(bare)
+  if (!hextets) return bare
+
+  const zeros = hextets.slice(0, 5).every((n) => n === 0)
+  if (zeros && hextets[5] === 0xffff) {
+    const v4 = ipv4FromMappedHextets(hextets[6]!, hextets[7]!)
+    if (v4) return canonicalizeIpv4Dotted(v4) ?? v4
+  }
+
+  return compressIpv6Hextets(hextets)
+}
+
 /** Normalize client IP strings for stable rate-limit bucket keys. */
 function normalizeClientIp(raw: string): string {
   let ip = stripInvisibleChars(raw).trim()
@@ -128,8 +226,10 @@ function normalizeClientIp(raw: string): string {
     return canonicalizeIpv4Dotted(mapped[1]!) ?? mapped[1]!
   }
 
-  // Lowercase IPv6 for stable keys (IPv4 stays dotted-decimal).
-  if (ip.includes(":")) return ip.toLowerCase()
+  if (ip.includes(":")) {
+    const v6 = canonicalizeIpv6(ip)
+    return v6 ?? ip.toLowerCase()
+  }
 
   return canonicalizeIpv4Dotted(ip) ?? ip
 }
