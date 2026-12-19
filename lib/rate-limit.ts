@@ -98,6 +98,20 @@ export function checkRateLimit(
   return { ok: true }
 }
 
+/** Canonical dotted-decimal IPv4 (strip leading-zero octets) for stable bucket keys. */
+function canonicalizeIpv4Dotted(ip: string): string | null {
+  const parts = ip.split(".")
+  if (parts.length !== 4) return null
+  const octets: number[] = []
+  for (const part of parts) {
+    if (!/^\d+$/.test(part)) return null
+    const n = Number(part)
+    if (!Number.isInteger(n) || n < 0 || n > 255) return null
+    octets.push(n)
+  }
+  return octets.join(".")
+}
+
 /** Normalize client IP strings for stable rate-limit bucket keys. */
 function normalizeClientIp(raw: string): string {
   let ip = stripInvisibleChars(raw).trim()
@@ -110,12 +124,14 @@ function normalizeClientIp(raw: string): string {
 
   // IPv4-mapped IPv6: ::ffff:192.0.2.1 → 192.0.2.1
   const mapped = ip.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i)
-  if (mapped) return mapped[1]
+  if (mapped) {
+    return canonicalizeIpv4Dotted(mapped[1]!) ?? mapped[1]!
+  }
 
   // Lowercase IPv6 for stable keys (IPv4 stays dotted-decimal).
   if (ip.includes(":")) return ip.toLowerCase()
 
-  return ip
+  return canonicalizeIpv4Dotted(ip) ?? ip
 }
 
 function firstIpFromForwardedHeader(raw: string | null | undefined): string | null {

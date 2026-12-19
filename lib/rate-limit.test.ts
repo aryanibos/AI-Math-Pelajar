@@ -134,6 +134,20 @@ describe("getClientIp", () => {
     assert.equal(getClientIp(req), "192.0.2.1")
   })
 
+  it("canonicalizes IPv4 leading-zero octets for rate-limit keys", () => {
+    process.env.VERCEL = "1"
+    const req = {
+      headers: {
+        get(name: string) {
+          if (name === "x-vercel-forwarded-for") return "192.000.002.001"
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(getClientIp(req), "192.0.2.1")
+    assert.equal(getRateLimitKey(req), "solve:192.0.2.1")
+  })
+
   it("strips invisible chars inside bracketed IPv6", () => {
     process.env.TRUST_PROXY_HEADERS = "1"
     const req = {

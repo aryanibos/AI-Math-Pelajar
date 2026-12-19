@@ -35,7 +35,7 @@ import {
   stripInvisibleChars,
   textHasVisibleContent,
 } from "@/lib/education-level"
-import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, parseImageDataUrlDeclaredMime, parseSolveErrorResponseJson, resolveTransportRateLimitReason, resolveTransportRetryAfterSec, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
+import { MAX_BODY_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS, ALLOWED_IMAGE_ACCEPT, isAllowedImageMime, estimateDataUrlBytes, estimateSolveRequestBodyBytes, normalizeImageMime, parseImageDataUrlDeclaredMime, parseSolveErrorResponseJson, resolveTransportRateLimitReason, resolveTransportRetryAfterSec, sniffImageMimeFromBytes, sniffImageMimeFromDataUrl, isValidImageDataUrl, dataUrlHasBase64Payload, readBoundedResponseText, stripUtf8Bom } from "@/lib/solve-limits"
 import { compressCanvasToJpegDataUrl } from "@/lib/compress-image-data-url"
 import {
   formatChatError,
@@ -73,6 +73,8 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
   const submittingRef = useRef(false)
   /** Bumped on each `sendMessage` — stale empty-completion microtasks must not set `uploadError`. */
   const submitGenerationRef = useRef(0)
+  /** Set when `imagePreview` passed `isValidImageDataUrl` at capture/upload — skip full re-decode on submit. */
+  const imagePreviewValidatedRef = useRef(false)
   /** Avoid duplicate `useChat.stop()` when Kembali already ran `abortStream()`. */
   const chatStopIssuedRef = useRef(false)
   /** Strip orphan assistant roles until the prior stream settles after `stop()`. */
@@ -240,6 +242,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
   const clearImageAttachment = useCallback(() => {
     fileReaderRef.current?.abort()
     fileReaderRef.current = null
+    imagePreviewValidatedRef.current = false
     setImagePreview(null)
     setIsProcessingImageUpload(false)
     if (fileInputRef.current) fileInputRef.current.value = ""
@@ -378,6 +381,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
           setInputMode(null)
           return
         }
+        imagePreviewValidatedRef.current = true
         setImagePreview(compressed)
         if (fileInputRef.current) fileInputRef.current.value = ""
         finishProcessing()
@@ -448,6 +452,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
       return
     }
 
+    imagePreviewValidatedRef.current = true
     setImagePreview(imageData)
     setInputMode("camera")
     setShowCamera(false)
@@ -542,17 +547,28 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
         return
       }
 
-      const sniffed = sniffImageMimeFromDataUrl(imagePreview)
-      if (!sniffed || normalizeImageMime(mimeType) !== sniffed) {
-        setUploadError("Format gambar tidak valid.")
-        submittingRef.current = false
-        return
-      }
+      if (imagePreviewValidatedRef.current) {
+        if (
+          estimateDataUrlBytes(imagePreview) > MAX_IMAGE_BYTES ||
+          !dataUrlHasBase64Payload(imagePreview)
+        ) {
+          setUploadError("Format gambar tidak valid.")
+          submittingRef.current = false
+          return
+        }
+      } else {
+        const sniffed = sniffImageMimeFromDataUrl(imagePreview)
+        if (!sniffed || normalizeImageMime(mimeType) !== sniffed) {
+          setUploadError("Format gambar tidak valid.")
+          submittingRef.current = false
+          return
+        }
 
-      if (!isValidImageDataUrl(imagePreview)) {
-        setUploadError("Format gambar tidak valid.")
-        submittingRef.current = false
-        return
+        if (!isValidImageDataUrl(imagePreview)) {
+          setUploadError("Format gambar tidak valid.")
+          submittingRef.current = false
+          return
+        }
       }
       
       parts.push({ type: "text", text: assembledText })
