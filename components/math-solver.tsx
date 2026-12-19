@@ -582,6 +582,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
   const handleReset = useCallback(() => {
     abortStream()
     releaseInFlightWork()
+    submitGenerationRef.current += 1
     setTextInput("")
     setInputMode(null)
     setUploadError(null)
@@ -719,6 +720,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
             onClick={() => {
               abortStream()
               releaseInFlightWork()
+              submitGenerationRef.current += 1
               onBack()
             }}
             className="gap-2"
@@ -1024,7 +1026,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
                 streamErrorMessage={
                   partialCancelNotice && hasAssistantContent
                     ? "Permintaan dibatalkan."
-                    : error && hasAssistantContent
+                    : error && hasAssistantMessage
                       ? formatChatError(error.message)
                       : null
                 }
