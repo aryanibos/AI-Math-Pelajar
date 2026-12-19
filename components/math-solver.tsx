@@ -71,6 +71,8 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
   const fileReaderRef = useRef<FileReader | null>(null)
   const mountedRef = useRef(true)
   const submittingRef = useRef(false)
+  /** Bumped on each `sendMessage` — stale empty-completion microtasks must not set `uploadError`. */
+  const submitGenerationRef = useRef(0)
   /** Avoid duplicate `useChat.stop()` when Kembali already ran `abortStream()`. */
   const chatStopIssuedRef = useRef(false)
   /** Strip orphan assistant roles until the prior stream settles after `stop()`. */
@@ -570,6 +572,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
       }
       chatStopIssuedRef.current = false
       discardAssistantUntilIdleRef.current = false
+      submitGenerationRef.current += 1
       await sendMessage({ parts })
     } finally {
       submittingRef.current = false
@@ -665,7 +668,11 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
           if (emptyReadyCompletion) {
             const message =
               "AI tidak mengembalikan jawaban. Silakan coba lagi dengan soal yang lebih jelas."
-            queueMicrotask(() => setUploadError(message))
+            const generationAtCompletion = submitGenerationRef.current
+            queueMicrotask(() => {
+              if (submitGenerationRef.current !== generationAtCompletion) return
+              setUploadError(message)
+            })
           }
         }
       }
@@ -756,10 +763,9 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
           (!hasSolution && error && !hasAssistantContent)) && (
           <Alert variant="destructive" className="mb-4">
             <AlertDescription>
-              {uploadError ??
-                (error && !hasAssistantContent
-                  ? formatChatError(error.message)
-                  : null)}
+              {error && !hasAssistantContent
+                ? formatChatError(error.message)
+                : uploadError}
             </AlertDescription>
           </Alert>
         )}
