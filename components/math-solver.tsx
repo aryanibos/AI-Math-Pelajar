@@ -462,11 +462,12 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
 
     // Snapshot before clearError() — SDK resets status from "error" to "ready".
     const hadTransportError = Boolean(error?.message)
+    // MAX_MESSAGES is 1: any prior row must be flushed before resubmit (incl. after clearError()).
     const shouldClearHistory =
+      messages.length > 0 ||
       status === "error" ||
       hadTransportError ||
-      streamAborted ||
-      messages.some((m) => m.role === "assistant")
+      streamAborted
 
     setUploadError(null)
     clearError()
