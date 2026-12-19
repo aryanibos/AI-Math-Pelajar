@@ -305,6 +305,7 @@ export function MathSolver({ level, onBack }: MathSolverProps) {
     }
 
     setIsProcessingImageUpload(true)
+    imagePreviewValidatedRef.current = false
     setImagePreview(null)
     setInputMode("upload")
 
