@@ -21,8 +21,6 @@ const ERROR_MESSAGES: Record<string, string> = {
   "Request body read timed out.":
     "Permintaan terlalu lama. Silakan coba lagi.",
   "Invalid request": "Permintaan tidak valid. Periksa soal atau gambar Anda.",
-  "Unable to verify client.":
-    "Permintaan tidak dapat diverifikasi. Silakan coba lagi.",
   "AI service unavailable. Please try again later.":
     "Layanan AI sedang tidak tersedia. Silakan coba lagi nanti.",
   "Failed to fetch the chat response.":
