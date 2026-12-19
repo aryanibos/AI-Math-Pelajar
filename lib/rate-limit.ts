@@ -234,14 +234,20 @@ function normalizeClientIp(raw: string): string {
   return canonicalizeIpv4Dotted(ip) ?? ip
 }
 
+/** Normalize then require a Node-verified IPv4/IPv6; drop garbage proxy hops. */
+function verifiableClientIp(raw: string): string | null {
+  const ip = normalizeClientIp(raw)
+  if (!ip || isIP(ip) === 0) return null
+  return ip
+}
+
 function firstIpFromForwardedHeader(raw: string | null | undefined): string | null {
   if (raw == null) return null
   const trimmed = stripInvisibleChars(raw).trim()
   if (!trimmed) return null
   const first = trimmed.split(",")[0]?.trim()
   if (!first) return null
-  const ip = normalizeClientIp(first)
-  return ip || null
+  return verifiableClientIp(first)
 }
 
 /** Undo one quota charge on body-read abort (499), body-read timeout (408), transient body-read failures (400), pre-stream abort (499), pre-stream 503, mid-stream client abort, or mid-stream AI errors — not on validation 4xx. Capped at MAX_REFUNDS_PER_WINDOW per key per window. */
@@ -294,8 +300,7 @@ export function getClientIp(req: Request): string | null {
     if (realIpRaw === null) return null
     const realIp = stripInvisibleChars(realIpRaw).trim()
     if (!realIp) return null
-    const ip = normalizeClientIp(realIp)
-    return ip || null
+    return verifiableClientIp(realIp)
   }
 
   return null

@@ -283,6 +283,34 @@ describe("getClientIp", () => {
     } as unknown as Request
     assert.equal(getClientIp(req), null)
   })
+
+  it("returns null for invalid forwarded IPs (not unique garbage buckets)", () => {
+    process.env.NODE_ENV = "production"
+    process.env.VERCEL = "1"
+    const req = {
+      headers: {
+        get(name: string) {
+          if (name === "x-vercel-forwarded-for") return "not-an-ip, 203.0.113.7"
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(getClientIp(req), null)
+    assert.equal(getRateLimitKey(req), UNVERIFIED_RATE_LIMIT_KEY)
+  })
+
+  it("returns null for out-of-range IPv4 octets", () => {
+    process.env.TRUST_PROXY_HEADERS = "1"
+    const req = {
+      headers: {
+        get(name: string) {
+          if (name === "x-real-ip") return "999.999.999.999"
+          return null
+        },
+      },
+    } as unknown as Request
+    assert.equal(getClientIp(req), null)
+  })
 })
 
 describe("getRateLimitForKey", () => {
