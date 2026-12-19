@@ -32,7 +32,7 @@ export function compressCanvasToJpegDataUrl(
     canvas.height = height
     draw(ctx, width, height)
 
-    for (let quality = 0.9; quality >= 0.3; quality -= 0.1) {
+    for (let quality = 0.9; quality >= 0.1; quality -= 0.1) {
       try {
         imageData = canvas.toDataURL("image/jpeg", quality)
       } catch {
